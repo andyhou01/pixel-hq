@@ -6,7 +6,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, settings, openOverlay, closeOverlay, props, window, layout, appHome, exec, readTextFile, writeTextFile, nextCommand, hc, knownAgents, checking } from "herdr";
 import { figureFor, load } from "./figures.js";
 import { agentOf, speciesOf, duckWidth, duckMood, mood, DUCK_CENTER, IDLE_SNOOZE, IDLE_URGE } from "./duck.js";
-import { scene, sceneLayout, yHorizon, fade } from "./scene.js";
+import { scene, sceneLayout, yHorizon, fade, slab } from "./scene.js";
 import { Editor } from "./editor.js";
 import { checkPixelHqUpdate, executePixelHqUpdate } from "./updater.js";
 import { snapshot, clashes, hire, agentTaskArgv } from "./crew.js";
@@ -1119,9 +1119,12 @@ export default class Agents extends View {
     const fuelTip = (d.fuel ?? []).map((f) => `${f.who} ${f.q}% left${f.reset ? ` (resets ${new Date(f.reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : ""}`).join(" · ");
     const tip = [...panels.map((p) => p.charAt(0) + p.slice(1).toLowerCase()), fuelTip ? `Usage window: ${fuelTip}` : null].filter(Boolean).join("\n");
     const board = div().absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
-      // a black face in a thin cyan frame (red while someone needs you), faint scanlines, two mounting points
-      .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#000000"))
-      .child(div().absolute().left(B.x).top(B.y).w(B.w).h(B.h).bg("#01070b").border_1().border_color(needs ? "#ff4d6d66" : "#22d3ee55"))
+      // a shaded metal bezel around a dark glass face edged in cyan (red while someone needs you), faint scanlines, two mounts
+      .child(div().absolute().left(B.x - 6).top(B.y - 6).w(B.w + 12).h(B.h + 12).bg(needs ? "#ff4d6d12" : "#22d3ee0c"))
+      .child(slab(B.x - 3, B.y - 3, B.w + 6, B.h + 6, 180, "#3b4d63", "#0d141d", 0.15))
+      .child(div().absolute().left(B.x - 3).top(B.y - 3).w(B.w + 6).h(1).bg("#4b5d75"))
+      .child(slab(B.x, B.y, B.w, B.h, 180, needs ? "#2a0710" : "#06202c", "#01060a"))
+      .child(div().absolute().left(B.x).top(B.y).w(B.w).h(B.h).border_1().border_color(needs ? "#ff4d6d66" : "#22d3ee55"))
       .when(needs, (el) => el.child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).border_1().border_color("#ff4d6d")
         .loop("opacity", { from: 0.2, to: 1, period: 900, easing: "ease-in-out" })))
       .children(gauge)
@@ -1970,7 +1973,8 @@ export default class Agents extends View {
       const isSnooze = isIdle && unseen >= IDLE_SNOOZE && !isUrge;
       const timeTxt = when && cellW >= 90 ? (isUrge ? `⏰ ${duration(waited)}` : isSnooze ? `zzz ${duration(waited)}` : duration(waited)) : "";
       const isNudged = this.nudged.has(a.address);
-      // The pet sits at a workstation: a lit console in front, a soft column of light behind (the MacBook is part of the pet).
+      // The pet sits at a workstation: a gaming chair behind it, glass partitions on both sides, a shaded desk with a lit edge
+      // in front (the MacBook is part of the pet).
       const ctr = DUCK_CENTER * petW;
       const away = this.out?.addr === a.address && breakers.includes(a.address);
       // On a break the pet steps out beside its desk for a moment and comes right back, over and over.
@@ -1979,13 +1983,25 @@ export default class Agents extends View {
       const dy = Math.round(PET * 0.42);
       // Room under the desk for the runners (shell jobs); without them the nameplate sits right under the desk.
       const seat = div().relative().w(petW).h(PET + kk(act.jobs > 0 ? 28 : 20))
-        // A column of light behind the pet, fading upward, and a thin light bar on each side for the cubicle panels.
-        .child(div().absolute().left(ctr - petW * 0.4).top(-kk(14)).w(petW * 0.8).h(PET * 0.98 + kk(14))
-          .child(fade("#22d3ee1c", 0)))
-        .child(div().absolute().left(-kk(8)).top(PET * 0.34).w(1).h(PET * 0.62).bg("#22d3ee66"))
-        .child(div().absolute().left(-kk(9)).top(PET * 0.34).w(kk(3)).h(kk(2)).bg("#22d3ee"))
-        .child(div().absolute().left(petW + kk(7)).top(PET * 0.34).w(1).h(PET * 0.62).bg("#22d3ee66"))
-        .child(div().absolute().left(petW + kk(6)).top(PET * 0.34).w(kk(3)).h(kk(2)).bg("#22d3ee"))
+        // A soft light on the floor behind the desk, then a gaming chair seen from behind: a tall shaded back with a headrest,
+        // cyan piping down both sides, wings at the shoulders and armrests.
+        .child(div().absolute().left(ctr - petW * 0.5).top(PET * 0.55).w(petW).h(PET * 0.45).child(fade("#22d3ee14", 0)))
+        .child(slab(ctr - petW * 0.38, -kk(8), petW * 0.76, PET * 0.95, 90, "#24324a", "#0a0f17", 0.1))
+        .child(slab(ctr - kk(14), -kk(18), kk(28), kk(12), 180, "#2c3c55", "#111a26", 0.3))
+        .child(div().absolute().left(ctr - kk(8)).top(-kk(15)).w(kk(16)).h(Math.max(1, kk(1.5))).bg("#22d3ee88"))
+        .child(div().absolute().left(ctr - petW * 0.38 + kk(3)).top(-kk(4)).w(Math.max(1, kk(1.5))).h(PET * 0.85).bg("#22d3eeaa"))
+        .child(div().absolute().left(ctr + petW * 0.38 - kk(4.5)).top(-kk(4)).w(Math.max(1, kk(1.5))).h(PET * 0.85).bg("#22d3eeaa"))
+        .child(slab(ctr - petW * 0.38 - kk(7), PET * 0.12, kk(8), PET * 0.3, 90, "#2c3c55", "#0a0f17", 0.25))
+        .child(slab(ctr + petW * 0.38 - kk(1), PET * 0.12, kk(8), PET * 0.3, 90, "#1b2533", "#05080c", 0.25))
+        .child(slab(ctr - petW * 0.38 - kk(9), PET * 0.5, kk(10), kk(16), 90, "#2c3c55", "#0d141d", 0.3))
+        .child(slab(ctr + petW * 0.38 - kk(1), PET * 0.5, kk(10), kk(16), 90, "#1b2533", "#05080c", 0.3))
+        // Glass partitions on both sides of the desk: tinted glass fading down, a lit top cap and edge.
+        .child(slab(-kk(12), PET * 0.3, kk(6), PET * 0.66, 180, "#22d3ee30", "#22d3ee08"))
+        .child(div().absolute().left(-kk(12)).top(PET * 0.3).w(kk(6)).h(Math.max(1, kk(2))).bg("#a5f3fc"))
+        .child(div().absolute().left(-kk(7)).top(PET * 0.3).w(1).h(PET * 0.66).bg("#22d3ee66"))
+        .child(slab(petW + kk(6), PET * 0.3, kk(6), PET * 0.66, 180, "#22d3ee30", "#22d3ee08"))
+        .child(div().absolute().left(petW + kk(6)).top(PET * 0.3).w(kk(6)).h(Math.max(1, kk(2))).bg("#a5f3fc"))
+        .child(div().absolute().left(petW + kk(6)).top(PET * 0.3).w(1).h(PET * 0.66).bg("#22d3ee66"))
         .when(Boolean(cl), (el) => el.child(div().absolute().left(petW - kk(8)).top(-kk(26)).w(kk(12)).h(kk(18))
           .children([[6, 0, 6, 4], [3, 4, 6, 4], [0, 8, 10, 4], [4, 12, 5, 4], [2, 16, 4, 2]].map(([x, y, w, h]) => div().absolute().left(kk(x)).top(kk(y)).w(kk(w)).h(kk(h)).bg(cl.kind === "file" ? "#ff5370" : "#fbbf24")))
           .loop("opacity", { from: 0.25, to: 1, period: 520, easing: "ease-in-out" })))
@@ -1997,16 +2013,20 @@ export default class Agents extends View {
         // Shipped: green and cyan data bits rain over the desk until someone looks at it.
         .when(a.status === "done", (el) => el.children([["#34d399", 0.10, 900], ["#22d3ee", 0.22, 1300], ["#a5f3fc", 0.34, 1000], ["#34d399", 0.46, 1500], ["#22d3ee", 0.58, 1100], ["#a5f3fc", 0.70, 1400], ["#34d399", 0.82, 950]]
           .map(([c, fx0, p], j) => div().absolute().left(petW * fx0).top(-20).w(2).h(5).bg(c).loop("top", { from: -22 - (j % 3) * 6, to: PET * 0.55, period: p, easing: "linear" }))))
-        // The console: a lit top edge, a dark panel framed in thin cyan with three status lights, and its glow on the floor.
-        .child(div().absolute().left(-kk(6)).top(PET * 0.84).w(petW + kk(12)).h(kk(14)).bg("#01050a").border_1().border_color("#22d3ee44"))
-        .child(div().absolute().left(-kk(6)).top(PET * 0.84).w(petW + kk(12)).h(Math.max(1, kk(1.5))).bg("#22d3ee"))
-        .child(div().absolute().left(-kk(6)).top(PET * 0.84 + kk(14)).w(petW + kk(12)).h(kk(10))
-          .child(fade("#22d3ee24", 180)))
+        // The desk: a shaded top with a bright lip, a lit front edge glowing on the floor, a dark front panel with a vent,
+        // three status lights with halos, and a reflection.
+        .child(slab(-kk(8), PET * 0.84 - kk(3), petW + kk(16), kk(5), 180, "#4b5d75", "#243244", 0.25))
+        .child(div().absolute().left(-kk(6)).top(PET * 0.84 - kk(3)).w(petW + kk(12)).h(1).bg("#ffffff40"))
+        .child(slab(-kk(6), PET * 0.84 + kk(2), petW + kk(12), kk(14), 180, "#162130", "#05090e", 0.05))
+        .child(div().absolute().left(-kk(6)).top(PET * 0.84 + kk(2)).w(petW + kk(12)).h(Math.max(1, kk(1.5))).bg("#22d3ee"))
+        .child(div().absolute().left(-kk(6)).top(PET * 0.84 + kk(16)).w(petW + kk(12)).h(kk(12)).child(fade("#22d3ee30", 180)))
+        .children([0, 1, 2, 3].map((j) => div().absolute().left(petW * 0.58 + j * kk(4)).top(PET * 0.84 + kk(7)).w(Math.max(1, kk(2))).h(kk(6)).bg("#00000099")))
         .children(["#22d3ee", "#34d399", "#3b82f6"].map((c, j) => {
-          const led = div().absolute().left(kk(2) + j * kk(6)).top(PET * 0.84 + kk(6)).w(kk(3)).h(kk(2)).bg(c);
-          return a.status === "working" && j === 0 ? led.loop("opacity", { from: 0.25, to: 1, period: 700, easing: "ease-in-out" }) : led.opacity(0.75);
+          const led = div().absolute().left(kk(2) + j * kk(6)).top(PET * 0.84 + kk(7)).w(kk(5)).h(kk(4))
+            .child(div().absolute().left(-kk(1)).top(-kk(1)).w(kk(5)).h(kk(4)).bg(c + "33"))
+            .child(div().absolute().left(0).top(0).w(kk(3)).h(kk(2)).bg(c));
+          return a.status === "working" && j === 0 ? led.loop("opacity", { from: 0.25, to: 1, period: 700, easing: "ease-in-out" }) : led.opacity(0.8);
         }))
-        .child(div().absolute().left(ctr - kk(10)).top(PET * 0.84 + kk(9)).w(kk(20)).h(1).bg("#22d3ee55"))
         // A server rack on the right cubicle panel: one blinking LED per shell job, amber once it has run over a minute.
         .when(act.jobs > 0, (el) => {
           const rackTop = PET * 0.3, rackH = PET * 0.66, fit = Math.max(1, Math.floor((rackH - kk(4)) / kk(5)));

@@ -12,10 +12,11 @@
 </p>
 
 > **Branch `tech-style`: a control-room look.** Same features, drawn as high tech on black: the `pixel-hq-tech`
-> theme (cyan accent), flat 1px panels instead of notched pixel frames, thin line icons and a hexagon logo, an ops
-> wall (space data bars on two displays, a ring clock, a server rack and terminal, a coolant core, a throughput tower
-> that grows with work shipped) over a glowing perspective grid floor, and lit workstation consoles instead of wooden
-> desks and chairs. The agents stay pets (Claude's crab, Codex's robot, OpenCode's penguin, the Antigravity arch,
+> theme (cyan accent), flat 1px panels instead of notched pixel frames, thin line icons and a hexagon logo, and an
+> office set in shaded metal and glass: a wall of dark panels under a lit ceiling strip, two glass displays with a
+> glowing data bar per space, a metal-bezel clock, a server rack with a glass door beside a terminal on a lit console, a
+> coolant core, a throughput tower that fills as work ships, a glossy grid floor reflecting their light, and desks
+> with a gaming chair, glass partitions and a lit edge. The agents stay pets (Claude's crab, Codex's robot, OpenCode's penguin, the Antigravity arch,
 > Hermes, Copilot) with a glossy tech finish: gradient bodies with cut corners and a neon rim light, a glass visor with
 > a reflection and glowing eyes, an antenna lamp and an ID chip that show the mood, chrome boots over a light pool, a
 > graphite laptop, and holograms with projector beams for needs you, shipped and the wake-up alarm.
