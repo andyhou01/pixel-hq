@@ -1053,8 +1053,8 @@ export default class Agents extends View {
         () => run("space.select", { id: sp.id })));
     });
     const openToday = () => openOverlay({ mod: "company-agents", kind: "popup", frame: "none", width: 300, height: 214, props: { today: true } });
-    out.push(spot("wall-clock", Lo.cx - Lo.rr, Lo.cy - Lo.rr, Lo.rr * 2, Lo.rr * 2, "Today: tasks shipped, time at work, busiest floor", openToday));
-    if (!Lo.sign && o.needYou > 0) out.push(spot("wall-badge", Lo.cx + Lo.rr - 6, Lo.cy + Lo.rr - 8, 12, 10,
+    if (Lo.rr > 0) out.push(spot("wall-clock", Lo.cx - Lo.rr, Lo.cy - Lo.rr, Lo.rr * 2, Lo.rr * 2, "Today: tasks shipped, time at work, busiest floor", openToday));
+    if (!Lo.sign && Lo.rr > 0 && o.needYou > 0) out.push(spot("wall-badge", Lo.cx + Lo.rr - 9, Lo.cy + Lo.rr - 8, 12, 10,
       `${o.needYou} ${o.needYou > 1 ? "agents need" : "agent needs"} you · click to see who`, () => this.openNeedsYou()));
     if (Lo.board) out.push(this.wallBoard(Lo.board, o, spot));
     if (Lo.sign && o.needYou) out.push(spot("wall-sign", Lo.sign.x, Lo.sign.y, Lo.sign.w, Lo.sign.h,

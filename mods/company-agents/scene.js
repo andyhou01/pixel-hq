@@ -166,9 +166,15 @@ export function sceneLayout(W, H) {
   const rackW = Math.max(64, Math.min(110, snap(W * 0.27))), rackX = W - rackW - 10;
   const rackCab = rackW >= 64 ? snap(Math.min(28, rackW * 0.34)) : snap(rackW), rackTop = base - snap(Math.min(base - 8, 80));
   const cw = rackX - 30, x0 = 38, usable = cw - 10 - x0;
-  const two = usable >= 100;
-  const gap = two ? Math.max(32, snap(usable * 0.26)) : 0;
-  const wA = two ? snap((usable - gap) / 2) : usable, wB = usable - wA - gap;
+  // The clock has a slot of its own, wide enough for its bezel and a margin clear of the displays' bezels: between the two
+  // displays, or right of a single one in a narrow office (it used to sit on top of that one). An office too narrow for a
+  // display and a slot of at least 26 has no clock.
+  const CLOCK_SLOT = 44;
+  const two = usable >= 80 + CLOCK_SLOT;
+  const gap = two ? Math.max(CLOCK_SLOT, snap(usable * 0.26)) : 0;
+  const side = Math.min(CLOCK_SLOT, usable - 28);
+  const wA = two ? snap((usable - gap) / 2) : side >= 26 ? snap(usable - side) : Math.max(8, usable), wB = usable - wA - gap;
+  const slot = two ? gap : Math.max(0, usable - wA);
   // A short wall gets shorter windows, so the board still fits under them.
   const winY = snap(yH * 0.1), winH = snap(yH * (yH < 160 ? 0.5 : 0.58));
   const wins = [{ x: x0, w: snap(wA), seed: 1, moon: true }, ...(two ? [{ x: x0 + wA + gap, w: snap(wB), seed: 4, moon: false }] : [])].map((o) => ({ ...o, y: winY, h: winH }));
@@ -179,9 +185,10 @@ export function sceneLayout(W, H) {
       return { x: wn.x + i * bw, y: wn.y + wn.h - bh, w: bw - 2, h: bh, i, seed: wn.seed };
     });
   });
-  const cx = two ? x0 + wA + Math.floor(gap / 2) : snap(W * 0.5), cr = Math.min(14, Math.floor(gap / 2) - 2) || 14;
-  const rr = Math.max(8, cr);
-  const sign = gap >= 44 && base - 48 >= 88 ? { x: cx - 16, y: 48, w: 32, h: 32 } : null;
+  // The clock's face: its bezel (3 more) and a 1px margin stay clear of the displays' 4px bezels.
+  const fit = Math.min(14, Math.floor(slot / 2) - 8);
+  const cx = x0 + wA + Math.floor(slot / 2), rr = fit >= 5 ? fit : 0;
+  const sign = two && gap >= 44 && base - 48 >= 88 ? { x: cx - 16, y: 48, w: 32, h: 32 } : null;
   // The board: a dot-matrix strip on the wall under the windows, between the plant and the water cooler, when there is room.
   const sill = winY + winH + 4, bx = x0 - 2, bw = cw - 8 - bx, bh = 16;
   const board = base - sill >= 30 && bw >= 96 ? { x: bx, y: snap(sill + Math.max(6, (base - sill - bh) / 2 - 4)), w: bw, h: bh } : null;
@@ -253,11 +260,11 @@ export function scene(W, H, opts = {}) {
   for (const wn of wins) L.push(shine(wn.x, wn.y, wn.w, wn.h, "#ffffff0f"));
 
   // The clock between the displays: a metal bezel around a dark face with a glowing ring, four ticks and two hands.
-  {
+  if (rr > 0) {
     const mins = now.getMinutes(), hrs = (now.getHours() % 12) + mins / 60, d = rr * 2;
     const hand = (len, ang) => [rr, rr, rr + Math.sin(ang) * len, rr - Math.cos(ang) * len];
     const disc = (pad, el) => el.absolute().left(cx - rr - pad).top(cy - rr - pad).w(d + pad * 2).h(d + pad * 2).rounded_full();
-    L.push(disc(7, div().bg(C.cyan + "12")), disc(3, div().bg(M.face).border_1().border_color(M.hi)), disc(0, div().bg("#03080d").border_1().border_color(C.cyan + "cc")),
+    L.push(disc(4, div().bg(C.cyan + "12")), disc(3, div().bg(M.face).border_1().border_color(M.hi)), disc(0, div().bg("#03080d").border_1().border_color(C.cyan + "cc")),
       disc(-3, div().border_1().border_color(C.cyan + "33")),
       r(cx - 1, cy - rr + 2, 2, 3, C.cyan), r(cx - 1, cy + rr - 5, 2, 3, C.cyan + "88"), r(cx - rr + 2, cy - 1, 3, 2, C.cyan + "88"), r(cx + rr - 5, cy - 1, 3, 2, C.cyan + "88"));
     for (const [len, ang, col, wd] of [[rr - 4, (mins / 60) * 2 * Math.PI, C.cyan, 1.5], [Math.max(3, rr - 8), (hrs / 12) * 2 * Math.PI, C.text, 2]]) {
@@ -280,8 +287,9 @@ export function scene(W, H, opts = {}) {
   }
 
   // No room for the sign (a narrow office): the count rides on the clock as a small red badge instead.
-  if (!Lo.sign && (opts.needYou ?? 0) > 0) {
-    const n = opts.needYou, bx = cx + rr - 6, by = cy + rr - 8;
+  // It stays inside the clock's bezel, so it never touches a display; no clock (too narrow), no badge: the board says it.
+  if (!Lo.sign && rr > 0 && (opts.needYou ?? 0) > 0) {
+    const n = opts.needYou, bx = cx + rr - 9, by = cy + rr - 8;
     L.push(pulse(r(bx, by, 12, 10, C.red), 0.4, 900),
       div().absolute().left(bx).top(by).w(12).h(10).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(7.5).text_color("#1a0508").child(n > 9 ? "9+" : String(n)));
   }
