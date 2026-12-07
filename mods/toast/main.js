@@ -12,21 +12,16 @@ const hqShade = (hex) => { const c = theme()?.[HQ_SHADE[hex.slice(0, 7)]]; retur
 
 const MONO = "JetBrains Mono, Menlo, monospace";
 
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 
 const LEVEL_CONFIG = {
-  error: { badge: "ERR", color: "#f38ba8", bg: "#f38ba822", border: "#f38ba866" },
-  warning: { badge: "WARN", color: "#f9e2af", bg: "#f9e2af22", border: "#f9e2af66" },
-  success: { badge: "OK", color: "#a6e3a1", bg: "#a6e3a122", border: "#a6e3a166" },
-  info: { badge: "INFO", color: "#89b4fa", bg: "#89b4fa22", border: "#89b4fa66" },
+  error: { badge: "ERR", color: "#ff4d6d", bg: "#ff4d6d22", border: "#ff4d6d66" },
+  warning: { badge: "WARN", color: "#fbbf24", bg: "#fbbf2422", border: "#fbbf2466" },
+  success: { badge: "OK", color: "#34d399", bg: "#34d39922", border: "#34d39966" },
+  info: { badge: "INFO", color: "#22d3ee", bg: "#22d3ee22", border: "#22d3ee66" },
 };
 
 export default class Toast extends View {
@@ -99,7 +94,7 @@ export default class Toast extends View {
                     .truncate()
                     .font_family(MONO)
                     .text_size(10)
-                    .text_color("#a6adc8")
+                    .text_color("#94a3b8")
                     .child(p.body ?? ""),
                 ),
               )
@@ -116,7 +111,7 @@ export default class Toast extends View {
                         .tooltip(command)
                         .font_family(MONO)
                         .text_size(10)
-                        .text_color("#a6adc8")
+                        .text_color("#94a3b8")
                         .child(command),
                     )
                     .child(
@@ -140,7 +135,7 @@ export default class Toast extends View {
                             .font_family(MONO)
                             .font_bold()
                             .text_size(9)
-                            .text_color(this.copied ? "#a6e3a1" : "#89b4fa")
+                            .text_color(this.copied ? "#34d399" : "#22d3ee")
                             .child(this.copied ? "COPIED" : "COPY"),
                         ),
                     ),

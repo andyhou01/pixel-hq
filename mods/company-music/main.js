@@ -9,14 +9,9 @@ const hqShade = (hex) => { const c = theme()?.[HQ_SHADE[hex.slice(0, 7)]]; retur
 
 const MONO = "JetBrains Mono, Menlo, monospace";
 
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 
 async function ensureMusicHotkey(cx) {
@@ -576,7 +571,7 @@ export default class CompanyMusic extends View {
         .h(22)
         .px(8)
         .items_center()
-        .children(box(isCopied ? "#a6e3a1" : hqShade("#45475a"), isCopied ? "#a6e3a122" : hqShade("#313244"), hqShade("#11111b")))
+        .children(box(isCopied ? "#34d399" : hqShade("#45475a"), isCopied ? "#34d39922" : hqShade("#313244"), hqShade("#11111b")))
         .cursor_pointer()
         .hover((s) => s.text_color("#ffffff"))
         .on_click((_e, cx) => {
@@ -595,7 +590,7 @@ export default class CompanyMusic extends View {
             .font_family(MONO)
             .font_bold()
             .text_size(9)
-            .text_color(isCopied ? "#a6e3a1" : "#cdd6f4")
+            .text_color(isCopied ? "#34d399" : "#d6e2ea")
             .child(isCopied ? "COPIED" : label || "COPY"),
         );
     };
@@ -609,7 +604,7 @@ export default class CompanyMusic extends View {
         .bg(hqShade("#181825"))
         .border_1()
         .border_color(hqShade("#45475a"))
-        .child(div().font_family(MONO).text_size(11).text_color("#a6e3a1").child(cmd))
+        .child(div().font_family(MONO).text_size(11).text_color("#34d399").child(cmd))
         .child(copyBtn(cmd));
 
     return v_flex()
@@ -648,7 +643,7 @@ export default class CompanyMusic extends View {
                   .child(
                     v_flex()
                       .gap(1)
-                      .child(div().font_family(MONO).font_bold().text_size(12).text_color("#cdd6f4").child("AUDIO ENGINE SETUP"))
+                      .child(div().font_family(MONO).font_bold().text_size(12).text_color("#d6e2ea").child("AUDIO ENGINE SETUP"))
                       .child(div().text_size(9.5).text_color(t.dim).child("FFplay or MPV required for native audio streaming"))
                   )
               )
@@ -667,7 +662,7 @@ export default class CompanyMusic extends View {
                       .text_size(9.5)
                       .font_bold()
                       .font_family(MONO)
-                      .text_color("#a6adc8")
+                      .text_color("#94a3b8")
                       .child("ESC"),
                   ),
               ),
@@ -686,11 +681,11 @@ export default class CompanyMusic extends View {
               .h(28)
               .items_center()
               .justify_center()
-              .when(isMac, (el) => el.bg(hqShade("#313244")).border_1().border_color("#cba6f7"))
+              .when(isMac, (el) => el.bg(hqShade("#313244")).border_1().border_color("#a78bfa"))
               .cursor_pointer()
               .text_size(11)
               .font_semibold()
-              .text_color(isMac ? "#cba6f7" : t.dim)
+              .text_color(isMac ? "#a78bfa" : t.dim)
               .on_click((_e, cx) => {
                 this.guideTab = "macos";
                 cx.notify();
@@ -703,11 +698,11 @@ export default class CompanyMusic extends View {
               .h(28)
               .items_center()
               .justify_center()
-              .when(isWindows, (el) => el.bg(hqShade("#313244")).border_1().border_color("#89b4fa"))
+              .when(isWindows, (el) => el.bg(hqShade("#313244")).border_1().border_color("#22d3ee"))
               .cursor_pointer()
               .text_size(11)
               .font_semibold()
-              .text_color(isWindows ? "#89b4fa" : t.dim)
+              .text_color(isWindows ? "#22d3ee" : t.dim)
               .on_click((_e, cx) => {
                 this.guideTab = "windows";
                 cx.notify();
@@ -720,11 +715,11 @@ export default class CompanyMusic extends View {
               .h(28)
               .items_center()
               .justify_center()
-              .when(isLinux, (el) => el.bg(hqShade("#313244")).border_1().border_color("#a6e3a1"))
+              .when(isLinux, (el) => el.bg(hqShade("#313244")).border_1().border_color("#34d399"))
               .cursor_pointer()
               .text_size(11)
               .font_semibold()
-              .text_color(isLinux ? "#a6e3a1" : t.dim)
+              .text_color(isLinux ? "#34d399" : t.dim)
               .on_click((_e, cx) => {
                 this.guideTab = "linux";
                 cx.notify();
@@ -746,7 +741,7 @@ export default class CompanyMusic extends View {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("1. Required: Audio Engine (Direct Streams & Radio)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#22d3ee").child("1. Required: Audio Engine (Direct Streams & Radio)"))
                   .child(div().text_size(10.5).text_color(t.muted).child("Install FFmpeg (includes ffplay) via Windows Package Manager:"))
                   .child(cmdBox("winget install Gyan.FFmpeg"))
                   .child(div().text_size(9.5).text_color(t.dim).child("Or with Chocolatey: choco install ffmpeg · Or Scoop: scoop install ffmpeg"))
@@ -754,7 +749,7 @@ export default class CompanyMusic extends View {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#cba6f7").child("2. Optional: Extractor (YouTube & SoundCloud)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#a78bfa").child("2. Optional: Extractor (YouTube & SoundCloud)"))
                   .child(div().text_size(10.5).text_color(t.muted).child("yt-dlp is required only for extracting YouTube and SoundCloud streams:"))
                   .child(cmdBox("winget install yt-dlp"))
               )
@@ -764,14 +759,14 @@ export default class CompanyMusic extends View {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#cba6f7").child("1. Required: Audio Engine (Direct Streams & Radio)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#a78bfa").child("1. Required: Audio Engine (Direct Streams & Radio)"))
                   .child(div().text_size(10.5).text_color(t.muted).child("Install FFmpeg via Homebrew package manager:"))
                   .child(cmdBox("brew install ffmpeg"))
               )
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("2. Optional: Extractor (YouTube & SoundCloud)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#22d3ee").child("2. Optional: Extractor (YouTube & SoundCloud)"))
                   .child(div().text_size(10.5).text_color(t.muted).child("Install yt-dlp via Homebrew:"))
                   .child(cmdBox("brew install yt-dlp"))
               )
@@ -781,7 +776,7 @@ export default class CompanyMusic extends View {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#a6e3a1").child("1. Required: Audio Engine (Direct Streams & Radio)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#34d399").child("1. Required: Audio Engine (Direct Streams & Radio)"))
                   .child(div().text_size(10.5).text_color(t.muted).child("Install FFmpeg via your system package manager:"))
                   .child(cmdBox("sudo apt install ffmpeg"))
                   .child(div().text_size(9.5).text_color(t.dim).child("Fedora: sudo dnf install ffmpeg · Arch: sudo pacman -S ffmpeg"))
@@ -789,7 +784,7 @@ export default class CompanyMusic extends View {
               .child(
                 v_flex()
                   .gap(4)
-                  .child(div().font_bold().text_size(11.5).text_color("#89b4fa").child("2. Optional: Extractor (YouTube & SoundCloud)"))
+                  .child(div().font_bold().text_size(11.5).text_color("#22d3ee").child("2. Optional: Extractor (YouTube & SoundCloud)"))
                   .child(div().text_size(10.5).text_color(t.muted).child("Install yt-dlp via pip or package manager:"))
                   .child(cmdBox("pip install yt-dlp"))
               )
@@ -805,13 +800,13 @@ export default class CompanyMusic extends View {
                 .w_full()
                 .px(10)
                 .py(6)
-                .bg("#f9e2af22")
+                .bg("#fbbf2422")
                 .border_1()
-                .border_color("#f9e2af44")
+                .border_color("#fbbf2444")
                 .gap(6)
                 .items_center()
                 .child(div().text_size(12).child("⏳"))
-                .child(div().text_size(10.5).font_medium().text_color("#f9e2af").truncate().child(installMsg))
+                .child(div().text_size(10.5).font_medium().text_color("#fbbf24").truncate().child(installMsg))
             )
           )
           .child(
@@ -829,8 +824,8 @@ export default class CompanyMusic extends View {
                       .px(10)
                       .when(isCurrentOsTab, (el) =>
                         el
-                          .bg(isInstalling ? hqShade("#45475a") : "#89b4fa")
-                          .text_color(isInstalling ? "#cdd6f4" : hqShade("#11111b"))
+                          .bg(isInstalling ? hqShade("#45475a") : "#22d3ee")
+                          .text_color(isInstalling ? "#d6e2ea" : hqShade("#11111b"))
                           .cursor_pointer()
                           .hover((s) => s.opacity(0.88))
                           .on_click((_e, cx) => this.runAutoInstall(this.guideTab, cx))
@@ -858,7 +853,7 @@ export default class CompanyMusic extends View {
                           .bg(hqShade("#313244"))
                           .border_1()
                           .border_color(hqShade("#45475a"))
-                          .text_color("#cdd6f4")
+                          .text_color("#d6e2ea")
                           .cursor_pointer()
                           .hover((s) => s.bg(hqShade("#45475a")))
                           .on_click((_e, cx) => this.openTerminal(this.guideTab, cx))
@@ -888,7 +883,7 @@ export default class CompanyMusic extends View {
                       .items_center()
                       .text_size(11)
                       .font_semibold()
-                      .text_color("#cdd6f4")
+                      .text_color("#d6e2ea")
                       .hover((s) => s.bg(hqShade("#45475a")))
                       .on_click((_e, cx) => this.checkDeps(cx))
                       .child("🔄 Re-check")
@@ -977,7 +972,7 @@ export default class CompanyMusic extends View {
                   .gap(8)
                   .items_center()
                   .child(svg("mods/company-status/boombox.svg").size(15))
-                  .child(div().font_family(MONO).font_bold().text_size(12).text_color("#89b4fa").child("PIXEL MUSICBOX"))
+                  .child(div().font_family(MONO).font_bold().text_size(12).text_color("#22d3ee").child("PIXEL MUSICBOX"))
                   .child(
                     div()
                       .px(5)
@@ -987,7 +982,7 @@ export default class CompanyMusic extends View {
                       .border_color(hqShade("#45475a"))
                       .text_size(9)
                       .font_family(MONO)
-                      .text_color("#a6adc8")
+                      .text_color("#94a3b8")
                       .child("AUDIO ONLY")
                   )
                   .when(missingPlayer, (el) =>
@@ -995,14 +990,14 @@ export default class CompanyMusic extends View {
                       div()
                         .px(5)
                         .py(1)
-                        .bg("#f38ba833")
+                        .bg("#ff4d6d33")
                         .border_1()
-                        .border_color("#f38ba866")
+                        .border_color("#ff4d6d66")
                         .text_size(9)
                         .font_family(MONO)
-                        .text_color("#f38ba8")
+                        .text_color("#ff4d6d")
                         .cursor_pointer()
-                        .hover((s) => s.bg("#f38ba855"))
+                        .hover((s) => s.bg("#ff4d6d55"))
                         .on_click((_e, cx) => {
                           this.showGuide = true;
                           cx.notify();
@@ -1027,7 +1022,7 @@ export default class CompanyMusic extends View {
                       .font_family(MONO)
                       .font_bold()
                       .bg(isMusicHidden ? hqShade("#45475a") : hqShade("#313244"))
-                      .text_color(isMusicHidden ? "#f9e2af" : t.dim)
+                      .text_color(isMusicHidden ? "#fbbf24" : t.dim)
                       .hover((s) => s.bg(t.hover).text_color(t.foreground))
                       .tooltip(isMusicHidden ? "Show on status bar" : "Hide MusicBox from status bar")
                       .on_click((_e, cx) => {
@@ -1064,7 +1059,7 @@ export default class CompanyMusic extends View {
                           .text_size(9.5)
                           .font_family(MONO)
                           .font_bold()
-                          .text_color("#a6adc8")
+                          .text_color("#94a3b8")
                           .child("ESC"),
                       ),
                   )
@@ -1076,13 +1071,13 @@ export default class CompanyMusic extends View {
             .w_full()
             .px(8)
             .py(3)
-            .bg("#f9e2af15")
+            .bg("#fbbf2415")
             .border_1()
-            .border_color("#f9e2af33")
+            .border_color("#fbbf2433")
             .items_center()
             .gap(6)
             .child(div().text_size(10).child("💡"))
-            .child(div().text_size(9.5).text_color("#f9e2af").child("MusicBox hidden from status bar. Reopen with Ctrl + Shift + M"))
+            .child(div().text_size(9.5).text_color("#fbbf24").child("MusicBox hidden from status bar. Reopen with Ctrl + Shift + M"))
         )
       )
       .child(
@@ -1114,7 +1109,7 @@ export default class CompanyMusic extends View {
                   .px(10)
                   .items_center()
                   .cursor_pointer()
-                  .children(box(this.busy ? hqShade("#45475a") : "#89b4fa", this.busy ? hqShade("#313244") : "#89b4fa", hqShade("#11111b")))
+                  .children(box(this.busy ? hqShade("#45475a") : "#22d3ee", this.busy ? hqShade("#313244") : "#22d3ee", hqShade("#11111b")))
                   .hover((s) => s.opacity(0.88))
                   .on_click((_e, cx) => this.play(this.urlInput.value(), null, cx))
                   .child(
@@ -1122,7 +1117,7 @@ export default class CompanyMusic extends View {
                       .font_bold()
                       .font_family(MONO)
                       .text_size(10)
-                      .text_color(this.busy ? "#cdd6f4" : hqShade("#11111b"))
+                      .text_color(this.busy ? "#d6e2ea" : hqShade("#11111b"))
                       .child(this.busy ? "STARTING..." : "▶ PLAY"),
                   ),
               )
@@ -1134,13 +1129,13 @@ export default class CompanyMusic extends View {
             .w_full()
             .px(8)
             .py(5)
-            .bg("#a6e3a122")
+            .bg("#34d39922")
             .border_1()
-            .border_color("#a6e3a155")
+            .border_color("#34d39955")
             .gap(6)
             .items_center()
             .child(div().text_size(10).child("✓"))
-            .child(div().font_bold().text_size(10).text_color("#a6e3a1").child(this.installSuccess))
+            .child(div().font_bold().text_size(10).text_color("#34d399").child(this.installSuccess))
         )
       )
       .when(Boolean(activeError || this.installing), (el) =>
@@ -1149,16 +1144,16 @@ export default class CompanyMusic extends View {
             .w_full()
             .px(8)
             .py(6)
-            .bg(this.installing ? "#f9e2af1a" : "#f38ba822")
+            .bg(this.installing ? "#fbbf241a" : "#ff4d6d22")
             .border_1()
-            .border_color(this.installing ? "#f9e2af44" : "#f38ba855")
+            .border_color(this.installing ? "#fbbf2444" : "#ff4d6d55")
             .gap(4)
             .child(
               h_flex()
                 .gap(6)
                 .items_center()
                 .child(div().text_size(10).child(this.installing ? "⏳" : "⚠️"))
-                .child(div().font_bold().text_size(10.5).text_color(this.installing ? "#f9e2af" : "#f38ba8").child(this.installing ? "INSTALLING AUDIO EXTRACTOR..." : "AUDIO PLAYER ERROR"))
+                .child(div().font_bold().text_size(10.5).text_color(this.installing ? "#fbbf24" : "#ff4d6d").child(this.installing ? "INSTALLING AUDIO EXTRACTOR..." : "AUDIO PLAYER ERROR"))
                 .child(div().flex_1())
                 .when(Boolean((activeError && activeError.includes("yt-dlp")) || this.installing), (headEl) =>
                   headEl.child(
@@ -1172,7 +1167,7 @@ export default class CompanyMusic extends View {
                           .border_color(hqShade("#45475a"))
                           .text_size(9.5)
                           .font_bold()
-                          .text_color("#f9e2af")
+                          .text_color("#fbbf24")
                           .child("INSTALLING...")
                       )
                       .when(!this.installing, (b) =>
@@ -1180,13 +1175,13 @@ export default class CompanyMusic extends View {
                           .cursor_pointer()
                           .px(6)
                           .py(1)
-                          .bg("#89b4fa22")
+                          .bg("#22d3ee22")
                           .border_1()
-                          .border_color("#89b4fa55")
+                          .border_color("#22d3ee55")
                           .text_size(9.5)
                           .font_bold()
-                          .text_color("#89b4fa")
-                          .hover((s) => s.bg("#89b4fa44"))
+                          .text_color("#22d3ee")
+                          .hover((s) => s.bg("#22d3ee44"))
                           .on_click((_e, cx) => this.installYtDlpOnly(cx))
                           .child("⚡ INSTALL YT-DLP")
                       )
@@ -1198,13 +1193,13 @@ export default class CompanyMusic extends View {
                       .cursor_pointer()
                       .px(6)
                       .py(1)
-                      .bg("#f38ba833")
+                      .bg("#ff4d6d33")
                       .border_1()
-                      .border_color("#f38ba866")
+                      .border_color("#ff4d6d66")
                       .text_size(9.5)
                       .font_bold()
-                      .text_color("#f38ba8")
-                      .hover((s) => s.bg("#f38ba855"))
+                      .text_color("#ff4d6d")
+                      .hover((s) => s.bg("#ff4d6d55"))
                       .on_click((_e, cx) => {
                         this.showGuide = true;
                         cx.notify();
@@ -1218,7 +1213,7 @@ export default class CompanyMusic extends View {
                 h_flex()
                   .gap(6)
                   .items_center()
-                  .child(div().text_size(10).text_color("#f9e2af").child(this.installMsg || "Installing yt-dlp via pip (~3s)... Please wait"))
+                  .child(div().text_size(10).text_color("#fbbf24").child(this.installMsg || "Installing yt-dlp via pip (~3s)... Please wait"))
               )
             )
             .when(!this.installing, (bodyEl) =>
@@ -1259,11 +1254,11 @@ export default class CompanyMusic extends View {
                   .border_1()
                   .border_color(
                     isPlaying
-                      ? "#a6e3a1"
+                      ? "#34d399"
                       : isBuffering
-                      ? "#f9e2af"
+                      ? "#fbbf24"
                       : isPaused
-                      ? "#cba6f7"
+                      ? "#a78bfa"
                       : hqShade("#313244")
                   )
                   .text_size(8.5)
@@ -1271,20 +1266,20 @@ export default class CompanyMusic extends View {
                   .font_bold()
                   .bg(
                     isPlaying
-                      ? "#a6e3a122"
+                      ? "#34d39922"
                       : isBuffering
-                      ? "#f9e2af22"
+                      ? "#fbbf2422"
                       : isPaused
-                      ? "#cba6f722"
+                      ? "#a78bfa22"
                       : hqShade("#181825")
                   )
                   .text_color(
                     isPlaying
-                      ? "#a6e3a1"
+                      ? "#34d399"
                       : isBuffering
-                      ? "#f9e2af"
+                      ? "#fbbf24"
                       : isPaused
-                      ? "#cba6f7"
+                      ? "#a78bfa"
                       : "#6c7086"
                   )
                   .child(
@@ -1302,8 +1297,8 @@ export default class CompanyMusic extends View {
             v_flex()
               .w_full()
               .gap(1)
-              .child(div().text_size(8.5).font_bold().font_family(MONO).text_color(isPlaying ? "#a6e3a1" : t.dim).child("AUDIO OUTPUT // DECK A"))
-              .child(div().font_bold().font_family(MONO).text_size(11.5).text_color(isPlaying ? "#a6e3a1" : "#cdd6f4").truncate().child(currentTitle))
+              .child(div().text_size(8.5).font_bold().font_family(MONO).text_color(isPlaying ? "#34d399" : t.dim).child("AUDIO OUTPUT // DECK A"))
+              .child(div().font_bold().font_family(MONO).text_size(11.5).text_color(isPlaying ? "#34d399" : "#d6e2ea").truncate().child(currentTitle))
           )
           .child(
             v_flex()
@@ -1320,7 +1315,7 @@ export default class CompanyMusic extends View {
                   .child(
                     div()
                       .h_full()
-                      .bg(isPlaying ? "#a6e3a1" : hqShade("#585b70"))
+                      .bg(isPlaying ? "#34d399" : hqShade("#585b70"))
                       .w(`${Math.max(2, percent)}%`)
                   )
               )
@@ -1338,7 +1333,7 @@ export default class CompanyMusic extends View {
                           .text_size(9)
                           .font_family(MONO)
                           .font_bold()
-                          .text_color(isPlaying ? "#a6e3a1" : t.dim)
+                          .text_color(isPlaying ? "#34d399" : t.dim)
                           .child(
                             dur > 0
                               ? `TAPE TIME: ${formatTime(liveElapsed)} / ${formatTime(dur)}`
@@ -1355,7 +1350,7 @@ export default class CompanyMusic extends View {
                           div()
                             .w(2)
                             .h(isPlaying ? h : 2)
-                            .bg(isPlaying ? (idx > 7 ? "#f38ba8" : idx > 5 ? "#f9e2af" : "#a6e3a1") : hqShade("#313244"))
+                            .bg(isPlaying ? (idx > 7 ? "#ff4d6d" : idx > 5 ? "#fbbf24" : "#34d399") : hqShade("#313244"))
                         )
                       )
                   )
@@ -1383,7 +1378,7 @@ export default class CompanyMusic extends View {
                         .text_size(9.5)
                         .font_family(MONO)
                         .font_bold()
-                        .text_color("#cdd6f4")
+                        .text_color("#d6e2ea")
                         .child("⏮ PREV"),
                     ),
                 ),
@@ -1404,7 +1399,7 @@ export default class CompanyMusic extends View {
                         .text_size(9.5)
                         .font_family(MONO)
                         .font_bold()
-                        .text_color("#cdd6f4")
+                        .text_color("#d6e2ea")
                         .child("⏸ PAUSE"),
                     ),
                 ),
@@ -1417,7 +1412,7 @@ export default class CompanyMusic extends View {
                     .px(9)
                     .items_center()
                     .cursor_pointer()
-                    .children(box("#a6e3a1", "#a6e3a122", hqShade("#11111b")))
+                    .children(box("#34d399", "#34d39922", hqShade("#11111b")))
                     .hover((s) => s.text_color("#ffffff"))
                     .on_click((_e, cx) => this.resume(cx))
                     .child(
@@ -1425,7 +1420,7 @@ export default class CompanyMusic extends View {
                         .text_size(9.5)
                         .font_family(MONO)
                         .font_bold()
-                        .text_color("#a6e3a1")
+                        .text_color("#34d399")
                         .child("▶ RESUME"),
                     ),
                 ),
@@ -1438,7 +1433,7 @@ export default class CompanyMusic extends View {
                     .px(9)
                     .items_center()
                     .cursor_pointer()
-                    .children(box("#f38ba8", "#f38ba822", hqShade("#11111b")))
+                    .children(box("#ff4d6d", "#ff4d6d22", hqShade("#11111b")))
                     .hover((s) => s.text_color("#ffffff"))
                     .on_click((_e, cx) => this.stop(cx))
                     .child(
@@ -1446,7 +1441,7 @@ export default class CompanyMusic extends View {
                         .text_size(9.5)
                         .font_family(MONO)
                         .font_bold()
-                        .text_color("#f38ba8")
+                        .text_color("#ff4d6d")
                         .child("⏹ STOP"),
                     ),
                 ),
@@ -1468,7 +1463,7 @@ export default class CompanyMusic extends View {
                         .text_size(9.5)
                         .font_family(MONO)
                         .font_bold()
-                        .text_color("#cdd6f4")
+                        .text_color("#d6e2ea")
                         .child("⏭ NEXT"),
                     ),
                 ),
@@ -1504,7 +1499,7 @@ export default class CompanyMusic extends View {
                     .text_size(9)
                     .font_family(MONO)
                     .font_bold()
-                    .text_color("#a6adc8")
+                    .text_color("#94a3b8")
                     .hover((s) => s.bg(t.hover))
                     .on_click((_e, cx) => this.clearHistory(cx))
                     .child("× CLEAR")
@@ -1522,7 +1517,7 @@ export default class CompanyMusic extends View {
                     const isMedia = h.url.includes("youtube.com") || h.url.includes("youtu.be") || h.url.includes("soundcloud.com");
                     const icon = isMedia ? "🎬" : "📻";
                     const badgeText = h.url.includes("soundcloud") ? "SOUNDCLOUD" : isMedia ? "YOUTUBE" : "DIRECT";
-                    const badgeColor = isMedia ? "#f38ba8" : "#89b4fa";
+                    const badgeColor = isMedia ? "#ff4d6d" : "#22d3ee";
 
                     return h_flex()
                       .id(h.url)
@@ -1534,9 +1529,9 @@ export default class CompanyMusic extends View {
                       .justify_between()
                       .bg(active ? hqShade("#313244") : hqShade("#11111b"))
                       .border_1()
-                      .border_color(active ? "#89b4fa" : hqShade("#313244"))
+                      .border_color(active ? "#22d3ee" : hqShade("#313244"))
                       .cursor_pointer()
-                      .hover((s) => s.border_color("#89b4fa"))
+                      .hover((s) => s.border_color("#22d3ee"))
                       .on_click((_e, cx) => {
                         this.urlInput.set_value(h.url);
                         this.play(h.url, isMedia ? null : h.title, cx);
@@ -1569,7 +1564,7 @@ export default class CompanyMusic extends View {
                                 div()
                                   .font_bold()
                                   .text_size(10.5)
-                                  .text_color(active ? "#89b4fa" : t.foreground)
+                                  .text_color(active ? "#22d3ee" : t.foreground)
                                   .truncate()
                                   .child(h.title || h.url)
                               )
@@ -1587,13 +1582,13 @@ export default class CompanyMusic extends View {
                         div()
                           .px(5)
                           .py(1)
-                          .bg(active && isPlaying ? "#a6e3a122" : hqShade("#181825"))
+                          .bg(active && isPlaying ? "#34d39922" : hqShade("#181825"))
                           .border_1()
-                          .border_color(active && isPlaying ? "#a6e3a1" : hqShade("#313244"))
+                          .border_color(active && isPlaying ? "#34d399" : hqShade("#313244"))
                           .text_size(8.5)
                           .font_family(MONO)
                           .font_bold()
-                          .text_color(active && isPlaying ? "#a6e3a1" : "#cdd6f4")
+                          .text_color(active && isPlaying ? "#34d399" : "#d6e2ea")
                           .child(active && isPlaying ? "● PLAYING" : "▶ PLAY")
                       );
                   })
@@ -1615,7 +1610,7 @@ export default class CompanyMusic extends View {
                   .font_family(MONO)
                   .text_size(9.5)
                   .font_bold()
-                  .text_color("#89b4fa")
+                  .text_color("#22d3ee")
                   .child("■ SYNTHESIZER SOUND BANKS // DIRECT STREAM ■")
               )
           )
@@ -1632,9 +1627,9 @@ export default class CompanyMusic extends View {
                 .justify_between()
                 .bg(active ? hqShade("#313244") : hqShade("#11111b"))
                 .border_1()
-                .border_color(active ? "#89b4fa" : hqShade("#313244"))
+                .border_color(active ? "#22d3ee" : hqShade("#313244"))
                 .cursor_pointer()
-                .hover((s) => s.border_color(active ? "#89b4fa" : hqShade("#585b70")))
+                .hover((s) => s.border_color(active ? "#22d3ee" : hqShade("#585b70")))
                 .on_click((_e, cx) => this.play(p.url, p.title, cx))
                 .child(
                   h_flex()
@@ -1645,30 +1640,30 @@ export default class CompanyMusic extends View {
                       div()
                         .px(4)
                         .py(1)
-                        .bg(active ? "#89b4fa33" : hqShade("#181825"))
+                        .bg(active ? "#22d3ee33" : hqShade("#181825"))
                         .border_1()
-                        .border_color(active ? "#89b4fa" : hqShade("#45475a"))
+                        .border_color(active ? "#22d3ee" : hqShade("#45475a"))
                         .font_family(MONO)
                         .font_bold()
                         .text_size(8.5)
-                        .text_color(active ? "#89b4fa" : "#a6adc8")
+                        .text_color(active ? "#22d3ee" : "#94a3b8")
                         .child(`0${idx + 1}`)
                     )
-                    .when(active, (el) => el.child(div().font_family(MONO).font_bold().text_size(10).text_color("#89b4fa").child("▶")))
-                    .child(div().font_bold().font_family(MONO).text_size(10.5).text_color(active ? "#89b4fa" : t.foreground).truncate().child(p.title))
+                    .when(active, (el) => el.child(div().font_family(MONO).font_bold().text_size(10).text_color("#22d3ee").child("▶")))
+                    .child(div().font_bold().font_family(MONO).text_size(10.5).text_color(active ? "#22d3ee" : t.foreground).truncate().child(p.title))
                     .child(div().text_size(9).font_family(MONO).text_color(t.dim).child(`· ${p.desc}`))
                 )
                 .child(
                   div()
                     .px(6)
                     .py(1.5)
-                    .bg(active ? "#89b4fa22" : hqShade("#181825"))
+                    .bg(active ? "#22d3ee22" : hqShade("#181825"))
                     .border_1()
-                    .border_color(active ? "#89b4fa" : hqShade("#313244"))
+                    .border_color(active ? "#22d3ee" : hqShade("#313244"))
                     .text_size(8.5)
                     .font_family(MONO)
                     .font_bold()
-                    .text_color(active ? "#89b4fa" : "#6c7086")
+                    .text_color(active ? "#22d3ee" : "#6c7086")
                     .child(active && isPlaying ? "● ON AIR" : p.tag)
                 );
             })

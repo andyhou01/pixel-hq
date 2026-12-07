@@ -9,14 +9,9 @@ const hqShade = (hex) => { const c = theme()?.[HQ_SHADE[hex.slice(0, 7)]]; retur
 
 const MONO = "JetBrains Mono, Menlo, monospace";
 
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 
 const HOTKEY_CATEGORIES = [
@@ -175,24 +170,24 @@ export default class CompanyHotkeys extends View {
                 h_flex()
                   .gap(8)
                   .items_center()
-                  .child(svg("mods/company-brand/keyboard.svg").size(15).text_color("#89b4fa"))
+                  .child(svg("mods/company-brand/keyboard.svg").size(15).text_color("#22d3ee"))
                   .child(
                     div()
                       .text_size(12)
                       .font_bold()
-                      .text_color("#cdd6f4")
+                      .text_color("#d6e2ea")
                       .child("HOTKEYS REFERENCE"),
                   )
                   .child(
                     div()
                       .px(5)
                       .py(1)
-                      .bg("#89b4fa18")
+                      .bg("#22d3ee18")
                       .border_1()
-                      .border_color("#89b4fa44")
+                      .border_color("#22d3ee44")
                       .text_size(9)
                       .font_bold()
-                      .text_color("#89b4fa")
+                      .text_color("#22d3ee")
                       .child("READ-ONLY"),
                   ),
               )
@@ -213,7 +208,7 @@ export default class CompanyHotkeys extends View {
                       .font_family(MONO)
                       .text_size(9.5)
                       .font_bold()
-                      .text_color("#a6adc8")
+                      .text_color("#94a3b8")
                       .child("ESC"),
                   ),
               ),
@@ -247,7 +242,7 @@ export default class CompanyHotkeys extends View {
                         .font_bold()
                         .font_family(MONO)
                         .text_size(10)
-                        .text_color("#89b4fa")
+                        .text_color("#22d3ee")
                         .child(`■ ${cat.category.toUpperCase()} ■`),
                     ),
                 )
@@ -278,7 +273,7 @@ export default class CompanyHotkeys extends View {
                                   .font_family(MONO)
                                   .text_size(11)
                                   .font_bold()
-                                  .text_color("#cdd6f4")
+                                  .text_color("#d6e2ea")
                                   .child(item.name),
                               )
                               .child(
@@ -306,7 +301,7 @@ export default class CompanyHotkeys extends View {
                                         .text_size(9)
                                         .font_bold()
                                         .font_family(MONO)
-                                        .text_color("#89b4fa")
+                                        .text_color("#22d3ee")
                                         .child(formatChord(chord)),
                                     )
                                   : [

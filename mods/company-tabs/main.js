@@ -78,18 +78,13 @@ function label(tab, lead) {
 }
 
 const MONO = "JetBrains Mono";
-// A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
-// [left, right, top, bottom] from the container, so a shape can sit inside another.
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-// A pixel box: a 2px frame and a hard 2px shadow, both notched. The container leaves the
-// shadow's 2px on its right and bottom; the content sits 2px inside the frame.
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+// A flat rectangle with square corners. Insets are [left, right, top, bottom] from the
+// container, so a shape can sit inside another.
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+// A flat panel: its fill inside a 1px frame, square corners, no shadow. It keeps the old
+// pixel box's insets (2px free on the right and bottom), so layouts don't move.
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 // A pixel X: 2px steps down both diagonals, so it reads as a cross, not a plus.
 const cross = (c, size) => {
@@ -110,7 +105,7 @@ const tick = (c) => div().relative().flex_none().w(10).h(10)
 const bang = (c) => div().relative().flex_none().w(4).h(10)
   .children([div().absolute().left(1).top(0).w(2).h(6).bg(c), div().absolute().left(1).top(8).w(2).h(2).bg(c)]);
 const plus = (c) => div().relative().flex_none().w(10).h(10)
-  .children([div().absolute().left(3).top(0).w(4).h(10).bg(c), div().absolute().left(0).top(3).w(10).h(4).bg(c)]);
+  .children([div().absolute().left(4).top(0).w(2).h(10).bg(c), div().absolute().left(0).top(4).w(10).h(2).bg(c)]);
 
 export default class Tabs extends View {
   init(_props, cx) {

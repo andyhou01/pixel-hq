@@ -1,7 +1,7 @@
 {
   "id": "root",
   "type": "row",
-  "theme": "pixel-hq-black",
+  "theme": "pixel-hq-tech",
   "children": [
     {
       "id": "sidebar",

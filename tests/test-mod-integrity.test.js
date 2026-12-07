@@ -199,8 +199,9 @@ logHeader("5. Checking Pixel Art Consistency & Rendering Settings");
 for (const file of svgFiles) {
   const rel = path.relative(REPO_ROOT, file);
   const content = fs.readFileSync(file, "utf8");
-  // Pixel icons should have shape-rendering="crispEdges"
-  if (!content.includes('shape-rendering="crispEdges"')) {
+  // Pixel icons (filled blocks) should have shape-rendering="crispEdges"; the control room's line icons
+  // (stroke="currentColor") are meant to be antialiased.
+  if (!content.includes('shape-rendering="crispEdges"') && !content.includes('stroke="currentColor"')) {
     logWarning(rel, 1, 'SVG icon is missing shape-rendering="crispEdges" for sharp pixel rendering');
   }
 }

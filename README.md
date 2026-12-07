@@ -11,6 +11,13 @@
   Pixel pets at desks, chairs and MacBooks, in a dark Catppuccin night office.
 </p>
 
+> **Branch `tech-style`: a control-room look.** Same features, drawn as high tech on black: the `pixel-hq-tech`
+> theme (cyan accent), flat 1px panels instead of notched pixel frames, thin line icons and a hexagon logo, an ops
+> wall (space data bars on two displays, a ring clock, a server rack and terminal, a coolant core, a throughput tower
+> that grows with work shipped) over a glowing perspective grid floor, and lit workstation consoles instead of wooden
+> desks and chairs. The agents' own figures are unchanged. Install it like `main`: copy `layouts/`, `themes/` and
+> `mods/company-*` into `~/.config/herdr-app/`.
+
 <p align="center">
   <img src="stats.svg" alt="Pixel HQ repo traffic: total clones, page views, stars and forks, a growth chart of total views and clones, the star history, and where visitors come from" width="100%">
 </p>

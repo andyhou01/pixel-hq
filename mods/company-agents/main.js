@@ -6,7 +6,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, settings, openOverlay, closeOverlay, props, window, layout, appHome, exec, readTextFile, writeTextFile, nextCommand, hc, knownAgents, checking } from "herdr";
 import { figureFor, load } from "./figures.js";
 import { agentOf, speciesOf, duckWidth, duckMood, mood, DUCK_CENTER, IDLE_SNOOZE, IDLE_URGE } from "./duck.js";
-import { scene, sceneLayout, yHorizon } from "./scene.js";
+import { scene, sceneLayout, yHorizon, fade } from "./scene.js";
 import { Editor } from "./editor.js";
 import { checkPixelHqUpdate, executePixelHqUpdate } from "./updater.js";
 import { snapshot, clashes, hire, agentTaskArgv } from "./crew.js";
@@ -37,14 +37,9 @@ function find(node, id) {
   return null;
 }
 
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
@@ -134,7 +129,7 @@ function thinBar(t, pct, color, width) {
     .child(div().h_full().bg(color).w(fill));
 }
 const hpColor = (t, pct) => (pct >= 80 ? t.ansi1 : pct >= 60 ? t.ansi3 : t.ansi2);
-const spColor = (t, left) => (left <= 10 ? t.ansi1 : left <= 30 ? t.ansi3 : "#89b4fa");
+const spColor = (t, left) => (left <= 10 ? t.ansi1 : left <= 30 ? t.ansi3 : "#22d3ee");
 const modelOf = (ctx) => (ctx.model ? [ctx.model, ctx.effort].filter(Boolean).join(" · ") : ctx.effort ? `effort ${ctx.effort}` : "");
 const vitalsTip = (ctx) => [ctx.pct != null ? `Context ${ctx.pct}% used` : null, ctx.quota != null ? `${ctx.quota}% of the quota window left` : null, modelOf(ctx)].filter(Boolean).join(" · ");
 function vitalsBars(t, ctx, id, width) {
@@ -584,7 +579,7 @@ export default class Agents extends View {
           const lead = a === "lead" && plan.lead;
           const w = lead ? 11 : 8, h = lead ? tall + 1 : tall;
           return div().absolute().left(Math.round(4 + x * (W - 8) - w / 2)).top(Math.round(3 + y * (H - 6 - h))).w(w).h(h)
-            .bg(lead ? t.accent : sel ? "#a6adc8" : hqShade("#585b70"));
+            .bg(lead ? t.accent : sel ? "#94a3b8" : hqShade("#585b70"));
         }));
     };
     return div()
@@ -604,7 +599,7 @@ export default class Agents extends View {
                 .children(box(hqShade("#45475a"), hqShade("#313244"), hqShade("#11111b")))
                 .hover((s) => s.text_color("#ffffff"))
                 .on_click(() => closeOverlay(props().overlay))
-                .child(div().font_family("JetBrains Mono").text_size(8.5).font_bold().text_color("#a6adc8").child("ESC"))),
+                .child(div().font_family("JetBrains Mono").text_size(8.5).font_bold().text_color("#94a3b8").child("ESC"))),
           )
           .child(
             v_flex().py(2).gap(2).children(
@@ -620,7 +615,7 @@ export default class Agents extends View {
                   })
                   .child(thumb(p, sel))
                   .child(v_flex().flex_1().min_w(0).gap(1)
-                    .child(div().font_bold().text_color(sel ? t.foreground : "#a6adc8").child(p.name.toUpperCase()))
+                    .child(div().font_bold().text_color(sel ? t.foreground : "#94a3b8").child(p.name.toUpperCase()))
                     .child(div().truncate().text_size(9.5).text_color(t.dim).child(p.about)))
                   .when(sel, (el) => el.child(div().size(6).flex_none().bg(t.accent)));
               }),
@@ -662,7 +657,7 @@ export default class Agents extends View {
                   .children(box(hqShade("#45475a"), hqShade("#313244"), hqShade("#11111b")))
                   .hover((s) => s.text_color("#ffffff"))
                   .on_click(() => closeOverlay(props().overlay))
-                  .child(div().font_family("JetBrains Mono").text_size(8.5).font_bold().text_color("#a6adc8").child("ESC"))
+                  .child(div().font_family("JetBrains Mono").text_size(8.5).font_bold().text_color("#94a3b8").child("ESC"))
               )
           )
           .child(
@@ -743,7 +738,7 @@ export default class Agents extends View {
               .justify_between()
               .child(
                 h_flex().gap(6).items_center()
-                  .child(div().font_family(mono).font_bold().text_size(11).text_color("#f9e2af").child("NEEDS YOU"))
+                  .child(div().font_family(mono).font_bold().text_size(11).text_color("#fbbf24").child("NEEDS YOU"))
                   .when(waiting.length > 0, (el) => el.child(div().text_size(9.5).text_color(t.dim).child(`(${waiting.length})`)))
               )
               .child(
@@ -757,7 +752,7 @@ export default class Agents extends View {
                   .children(box(hqShade("#45475a"), hqShade("#313244"), hqShade("#11111b")))
                   .hover((s) => s.text_color("#ffffff"))
                   .on_click(() => closeOverlay(props()?.overlay))
-                  .child(div().text_size(9).font_bold().text_color("#a6adc8").child("ESC"))
+                  .child(div().text_size(9).font_bold().text_color("#94a3b8").child("ESC"))
               )
           )
           .child(
@@ -789,7 +784,7 @@ export default class Agents extends View {
                   .child(v_flex().flex_1().min_w(0).gap(1)
                     .child(div().truncate().font_family(mono).font_bold().text_size(11.5).text_color(t.foreground).child(name))
                     .child(div().truncate().font_family(mono).text_size(9.5).text_color(t.muted).child(sub)))
-                  .child(div().flex_none().font_family(mono).font_bold().text_size(12).text_color("#89b4fa").child("→"));
+                  .child(div().flex_none().font_family(mono).font_bold().text_size(12).text_color("#22d3ee").child("→"));
               }))
           )
       );
@@ -834,15 +829,15 @@ export default class Agents extends View {
     }
   }
 
-  // A desk's nameplate: a notched pixel plate like the office's other panels, with a status light, the name in the office
+  // A desk's nameplate: a flat plate with a 1px frame like the office's other panels, with a status light, the name in the office
   // font and how long the agent has been in this state. Focus, search hits and attention colour the frame and the light,
   // not the whole plate; a hint or a clash replaces the name with its own text in its colour.
   nameplate(a, { text, hinted, cl, clText, lit, hot, isUrge, isSnooze, width, font }) {
-    const clash = cl ? (cl.kind === "file" ? "#ff5370" : "#f9b84a") : null;
-    const alert = hinted ? "#cba6f7" : clash;
-    const light = alert ?? (hot ? "#f38ba8" : a.status === "done" ? "#a6e3a1" : a.status === "working" ? "#89b4fa" : isUrge ? "#fab387" : isSnooze ? hqShade("#585b70") : "#7f849c");
-    const frame = alert ?? (hot ? "#f38ba8" : lit ? "#f9e2af" : isUrge ? "#fab387" : hqShade("#45475a"));
-    const fill = hot ? "#2b1d29" : lit ? "#262433" : hqShade("#181825");
+    const clash = cl ? (cl.kind === "file" ? "#ff4d6d" : "#fbbf24") : null;
+    const alert = hinted ? "#a5f3fc" : clash;
+    const light = alert ?? (hot ? "#ff4d6d" : a.status === "done" ? "#34d399" : a.status === "working" ? "#22d3ee" : isUrge ? "#fbbf24" : isSnooze ? "#475569" : "#64748b");
+    const frame = alert ?? (hot ? "#ff4d6d" : lit ? "#22d3ee" : isUrge ? "#fbbf24" : "#22d3ee33");
+    const fill = hot ? "#1a0508" : lit ? "#03161c" : "#01050a";
     const blink = hot || a.status === "working" ? { from: 0.3, to: 1, period: hot ? 420 : 900, easing: "ease-in-out" } : null;
     // Never wider than the desk: a long name ends in "…" and hovering the plate shows all of it.
     // Narrow (sub-agent) desks get a tighter plate so a short name like "worker1" still fits.
@@ -854,7 +849,7 @@ export default class Agents extends View {
       .children(box(frame, fill, hqShade("#11111b")))
       .child(blink ? dot(div()).loop("opacity", blink) : dot(div()))
       .child(div().relative().min_w(0).truncate().font_family(font).font_bold().text_size(tight ? 9 : 9.5)
-        .text_color(alert ?? (isSnooze ? "#a6adc8" : "#cdd6f4")).child(full));
+        .text_color(alert ?? (isSnooze ? "#94a3b8" : "#d6e2ea")).child(full));
   }
 
   // Live sub-agents of `addr`, depth first, each with the tree lines in front of it.
@@ -1107,33 +1102,33 @@ export default class Agents extends View {
       for (let i = 1; i <= t.length - fit; i++) frames.push(t.slice(i, i + fit));
       for (let i = 0; i < 6; i++) frames.push(t.slice(t.length - fit));
     }
-    const ink = needs ? "#f38ba8" : "#f9b84a";
+    const ink = needs ? "#ff4d6d" : "#67e8f9";
     const text = div().absolute().left(tx).top(B.y + 3).w(tw).h(B.h - 6).overflow_hidden().flex().items_center()
       .font_family("JetBrains Mono").font_bold().text_size(7.5).text_color(ink);
     const shown = frames.length > 1 ? text.frames(frames.slice(0, 600), 250) : text.child(frames[0] ?? "");
-    const fc = fuel ? (fuel.q <= 10 ? "#f38ba8" : fuel.q <= 25 ? "#f9b84a" : "#a6e3a1") : null;
+    const fc = fuel ? (fuel.q <= 10 ? "#ff4d6d" : fuel.q <= 25 ? "#fbbf24" : "#34d399") : null;
     const gauge = fuel ? [
       // five segments, 20% each
       ...Array.from({ length: 5 }, (_, i) => {
         const lit = i < Math.ceil(fuel.q / 20);
-        const seg = div().absolute().left(B.x + 3 + i * 4).top(B.y + 4).w(3).h(B.h - 8).bg(lit ? fc : "#2a2e48");
+        const seg = div().absolute().left(B.x + 3 + i * 4).top(B.y + 4).w(3).h(B.h - 8).bg(lit ? fc : "#22d3ee14");
         return lit && fuel.q <= 10 ? seg.loop("opacity", { from: 0.3, to: 1, period: 700, easing: "ease-in-out" }) : seg;
       }),
-      div().absolute().left(B.x + gw + 1).top(B.y + 3).w(1).h(B.h - 6).bg("#2e3250"),
+      div().absolute().left(B.x + gw + 1).top(B.y + 3).w(1).h(B.h - 6).bg("#22d3ee33"),
     ] : [];
     const fuelTip = (d.fuel ?? []).map((f) => `${f.who} ${f.q}% left${f.reset ? ` (resets ${new Date(f.reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : ""}`).join(" · ");
     const tip = [...panels.map((p) => p.charAt(0) + p.slice(1).toLowerCase()), fuelTip ? `Usage window: ${fuelTip}` : null].filter(Boolean).join("\n");
     const board = div().absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
-      // the bezel, a dark face with faint scanlines, two bolts
-      .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#0a0c1a"))
-      .child(div().absolute().left(B.x).top(B.y).w(B.w).h(B.h).bg("#14110c").border_1().border_color(needs ? "#5a2234" : "#3a2f1c"))
-      .when(needs, (el) => el.child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).border_1().border_color("#f38ba8")
+      // a black face in a thin cyan frame (red while someone needs you), faint scanlines, two mounting points
+      .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#000000"))
+      .child(div().absolute().left(B.x).top(B.y).w(B.w).h(B.h).bg("#01070b").border_1().border_color(needs ? "#ff4d6d66" : "#22d3ee55"))
+      .when(needs, (el) => el.child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).border_1().border_color("#ff4d6d")
         .loop("opacity", { from: 0.2, to: 1, period: 900, easing: "ease-in-out" })))
       .children(gauge)
       .child(shown)
       .children([4, 8, 12].map((y) => div().absolute().left(B.x + 1).top(B.y + y).w(B.w - 2).h(1).bg("#00000033")))
-      .child(div().absolute().left(B.x + 1).top(B.y - 5).w(2).h(2).bg("#6b7194"))
-      .child(div().absolute().left(B.x + B.w - 3).top(B.y - 5).w(2).h(2).bg("#6b7194"));
+      .child(div().absolute().left(B.x + 1).top(B.y - 5).w(2).h(2).bg("#22d3ee66"))
+      .child(div().absolute().left(B.x + B.w - 3).top(B.y - 5).w(2).h(2).bg("#22d3ee66"));
     const openToday = () => openOverlay({ mod: "company-agents", kind: "popup", frame: "none", width: 300, height: 214, props: { today: true } });
     return spot("wall-board", B.x - 2, B.y - 6, B.w + 4, B.h + 8, tip, () => (needs ? this.openNeedsYou() : openToday()))
       .child(board.left(-(B.x - 2)).top(-(B.y - 6)));
@@ -1177,7 +1172,7 @@ export default class Agents extends View {
               .justify_between()
               .child(
                 h_flex().gap(6).items_center()
-                  .child(div().font_family(mono).font_bold().text_size(11).text_color("#a6e3a1").child("SERVER RACK"))
+                  .child(div().font_family(mono).font_bold().text_size(11).text_color("#34d399").child("SERVER RACK"))
                   .when(rows.length > 0, (el) => el.child(div().text_size(9.5).text_color(t.dim).child(`(${total} running)`)))
               )
               .child(
@@ -1191,7 +1186,7 @@ export default class Agents extends View {
                   .children(box(hqShade("#45475a"), hqShade("#313244"), hqShade("#11111b")))
                   .hover((s) => s.text_color("#ffffff"))
                   .on_click(() => closeOverlay(props()?.overlay))
-                  .child(div().text_size(9).font_bold().text_color("#a6adc8").child("ESC"))
+                  .child(div().text_size(9).font_bold().text_color("#94a3b8").child("ESC"))
               )
           )
           .child(
@@ -1211,7 +1206,7 @@ export default class Agents extends View {
                   .child(v_flex().flex_1().min_w(0).gap(1)
                     .child(div().truncate().font_family(mono).font_bold().text_size(11.5).text_color(t.foreground).child([a.space_name, a.program?.name].filter(Boolean).join(" · ")))
                     .child(div().truncate().font_family(mono).text_size(9.5).text_color(t.muted).child(parts)))
-                  .child(div().flex_none().font_family(mono).font_bold().text_size(12).text_color("#89b4fa").child("→"));
+                  .child(div().flex_none().font_family(mono).font_bold().text_size(12).text_color("#22d3ee").child("→"));
               }))
           )
       );
@@ -1250,7 +1245,7 @@ export default class Agents extends View {
               .justify_between()
               .child(
                 h_flex().gap(6).items_center()
-                  .child(div().font_family(mono).font_bold().text_size(11).text_color("#f9e2af").child("TODAY STATS"))
+                  .child(div().font_family(mono).font_bold().text_size(11).text_color("#fbbf24").child("TODAY STATS"))
                   .child(div().text_size(9.5).text_color(t.dim).child(`${day} ${d.day}`))
               )
               .child(
@@ -1264,7 +1259,7 @@ export default class Agents extends View {
                   .children(box(hqShade("#45475a"), hqShade("#313244"), hqShade("#11111b")))
                   .hover((s) => s.text_color("#ffffff"))
                   .on_click(() => closeOverlay(props()?.overlay))
-                  .child(div().text_size(9).font_bold().text_color("#a6adc8").child("ESC"))
+                  .child(div().text_size(9).font_bold().text_color("#94a3b8").child("ESC"))
               )
           )
           .child(
@@ -1975,7 +1970,7 @@ export default class Agents extends View {
       const isSnooze = isIdle && unseen >= IDLE_SNOOZE && !isUrge;
       const timeTxt = when && cellW >= 90 ? (isUrge ? `⏰ ${duration(waited)}` : isSnooze ? `zzz ${duration(waited)}` : duration(waited)) : "";
       const isNudged = this.nudged.has(a.address);
-      // The pet sits on a chair behind a wooden desk (the MacBook is part of the pet).
+      // The pet sits at a workstation: a lit console in front, a soft column of light behind (the MacBook is part of the pet).
       const ctr = DUCK_CENTER * petW;
       const away = this.out?.addr === a.address && breakers.includes(a.address);
       // On a break the pet steps out beside its desk for a moment and comes right back, over and over.
@@ -1984,81 +1979,62 @@ export default class Agents extends View {
       const dy = Math.round(PET * 0.42);
       // Room under the desk for the runners (shell jobs); without them the nameplate sits right under the desk.
       const seat = div().relative().w(petW).h(PET + kk(act.jobs > 0 ? 28 : 20))
-        // Office chair seen from behind: a tall rounded back with a headrest, a lighter cushion with a centre seam,
-        // two rounded armrests, then a pole and a star base with wheels under the desk.
-        .child(div().absolute().left(ctr - petW * 0.4 - kk(2)).top(-kk(12)).w(petW * 0.8 + kk(4)).h(PET * 0.9 + kk(2)).rounded_t(11).bg("#1c1e2c"))
-        .child(div().absolute().left(ctr - kk(15)).top(-kk(17)).w(kk(30)).h(kk(11)).rounded_t(6).bg("#1c1e2c"))
-        .child(div().absolute().left(ctr - kk(13)).top(-kk(15)).w(kk(26)).h(kk(9)).rounded_t(5).bg("#4d5273"))
-        .child(div().absolute().left(ctr - petW * 0.4).top(-kk(10)).w(petW * 0.8).h(PET * 0.9).rounded_t(9).bg("#3c4054"))
-        .child(div().absolute().left(ctr - petW * 0.4 + kk(5)).top(-kk(1)).w(petW * 0.8 - kk(10)).h(PET * 0.9 - kk(12)).rounded_t(6).bg("#474c66"))
-        .child(div().absolute().left(ctr - kk(1)).top(kk(0)).w(kk(2)).h(PET * 0.9 - kk(13)).bg("#363a4f"))
-        .child(div().absolute().left(ctr - petW * 0.4 + kk(7)).top(-kk(8)).w(petW * 0.8 - kk(14)).h(kk(3)).rounded(2).bg("#60668a"))
-        .child(div().absolute().left(ctr - petW * 0.4 - kk(9)).top(PET * 0.34).w(kk(11)).h(kk(19)).rounded(4).bg("#1c1e2c"))
-        .child(div().absolute().left(ctr - petW * 0.4 - kk(7)).top(PET * 0.34 + kk(2)).w(kk(8)).h(kk(16)).rounded(3).bg("#32364b"))
-        .child(div().absolute().left(ctr - petW * 0.4 - kk(6)).top(PET * 0.34 + kk(3)).w(kk(6)).h(kk(3)).rounded(1).bg("#585e82"))
-        .child(div().absolute().left(ctr + petW * 0.4 - kk(2)).top(PET * 0.34).w(kk(11)).h(kk(19)).rounded(4).bg("#1c1e2c"))
-        .child(div().absolute().left(ctr + petW * 0.4 - kk(1)).top(PET * 0.34 + kk(2)).w(kk(8)).h(kk(16)).rounded(3).bg("#32364b"))
-        .child(div().absolute().left(ctr + petW * 0.4).top(PET * 0.34 + kk(3)).w(kk(6)).h(kk(3)).rounded(1).bg("#585e82"))
-        .child(div().absolute().left(ctr - kk(2)).top(PET * 0.84 + kk(8)).w(kk(4)).h(kk(10)).bg("#2b2f45"))
-        .child(div().absolute().left(ctr - kk(15)).top(PET * 0.84 + kk(18)).w(kk(30)).h(kk(4)).bg("#2b2f45"))
-        .child(div().absolute().left(ctr - kk(17)).top(PET * 0.84 + kk(22)).w(kk(5)).h(kk(4)).bg("#14172a"))
-        .child(div().absolute().left(ctr + kk(12)).top(PET * 0.84 + kk(22)).w(kk(5)).h(kk(4)).bg("#14172a"))
-        // Cubicle panels on both sides of the desk.
-        .child(div().absolute().left(-kk(9)).top(PET * 0.34).w(kk(5)).h(PET * 0.62).bg("#8b92b4"))
-        .child(div().absolute().left(-kk(9)).top(PET * 0.34).w(kk(2)).h(PET * 0.62).bg("#aab1d2"))
-        .child(div().absolute().left(petW + kk(4)).top(PET * 0.34).w(kk(5)).h(PET * 0.62).bg("#8b92b4"))
-        .child(div().absolute().left(petW + kk(7)).top(PET * 0.34).w(kk(2)).h(PET * 0.62).bg("#6f7698"))
+        // A column of light behind the pet, fading upward, and a thin light bar on each side for the cubicle panels.
+        .child(div().absolute().left(ctr - petW * 0.4).top(-kk(14)).w(petW * 0.8).h(PET * 0.98 + kk(14))
+          .child(fade("#22d3ee1c", 0)))
+        .child(div().absolute().left(-kk(8)).top(PET * 0.34).w(1).h(PET * 0.62).bg("#22d3ee66"))
+        .child(div().absolute().left(-kk(9)).top(PET * 0.34).w(kk(3)).h(kk(2)).bg("#22d3ee"))
+        .child(div().absolute().left(petW + kk(7)).top(PET * 0.34).w(1).h(PET * 0.62).bg("#22d3ee66"))
+        .child(div().absolute().left(petW + kk(6)).top(PET * 0.34).w(kk(3)).h(kk(2)).bg("#22d3ee"))
         .when(Boolean(cl), (el) => el.child(div().absolute().left(petW - kk(8)).top(-kk(26)).w(kk(12)).h(kk(18))
-          .children([[6, 0, 6, 4], [3, 4, 6, 4], [0, 8, 10, 4], [4, 12, 5, 4], [2, 16, 4, 2]].map(([x, y, w, h]) => div().absolute().left(kk(x)).top(kk(y)).w(kk(w)).h(kk(h)).bg(cl.kind === "file" ? "#ff5370" : "#f9b84a")))
+          .children([[6, 0, 6, 4], [3, 4, 6, 4], [0, 8, 10, 4], [4, 12, 5, 4], [2, 16, 4, 2]].map(([x, y, w, h]) => div().absolute().left(kk(x)).top(kk(y)).w(kk(w)).h(kk(h)).bg(cl.kind === "file" ? "#ff5370" : "#fbbf24")))
           .loop("opacity", { from: 0.25, to: 1, period: 520, easing: "ease-in-out" })))
         .child(div().id(`walker-${a.address}`).absolute()
           .left(away ? dx : 0).top(away ? dy : 0)
           // Glide out and back, but not while it is being dragged, so it follows the pointer exactly.
           .when(this.drag?.addr !== a.address, (el) => el.transition("left", 800).transition("top", 800))
           .child(figureFor(a.space_name, isNudged ? "done" : a.status, PET, unseen, speciesOf(progOf(a)), pace)))
-        // Shipped: pixel confetti rains over the desk until someone looks at it.
-        .when(a.status === "done", (el) => el.children([["#f9e2af", 0.10, 900], ["#f38ba8", 0.22, 1300], ["#a6e3a1", 0.34, 1000], ["#89b4fa", 0.46, 1500], ["#cba6f7", 0.58, 1100], ["#fab387", 0.70, 1400], ["#94e2d5", 0.82, 950]]
-          .map(([c, fx0, p], j) => div().absolute().left(petW * fx0).top(-20).w(4).h(4).bg(c).loop("top", { from: -22 - (j % 3) * 6, to: PET * 0.55, period: p, easing: "linear" }))))
-        // A steel-grey desk with a front panel, and a mouse on top.
-        .child(div().absolute().left(-kk(6)).top(PET * 0.84).w(petW + kk(12)).h(kk(9)).bg("#646a8c"))
-        .child(div().absolute().left(-kk(6)).top(PET * 0.84).w(petW + kk(12)).h(kk(3)).bg("#7a81a6"))
-        .child(div().absolute().left(-kk(6)).top(PET * 0.84 + kk(9)).w(petW + kk(12)).h(kk(3)).bg("#454a68"))
-        .child(div().absolute().left(-kk(3)).top(PET * 0.84 + kk(12)).w(petW + kk(6)).h(kk(10)).bg("#3b3f5a"))
-        .child(div().absolute().left(ctr - kk(8)).top(PET * 0.84 + kk(15)).w(kk(16)).h(kk(3)).bg("#262a40"))
-        .child(div().absolute().left(petW - kk(6)).top(PET * 0.84 - kk(4)).w(kk(7)).h(kk(4)).rounded(2).bg("#c9cee6"))
+        // Shipped: green and cyan data bits rain over the desk until someone looks at it.
+        .when(a.status === "done", (el) => el.children([["#34d399", 0.10, 900], ["#22d3ee", 0.22, 1300], ["#a5f3fc", 0.34, 1000], ["#34d399", 0.46, 1500], ["#22d3ee", 0.58, 1100], ["#a5f3fc", 0.70, 1400], ["#34d399", 0.82, 950]]
+          .map(([c, fx0, p], j) => div().absolute().left(petW * fx0).top(-20).w(2).h(5).bg(c).loop("top", { from: -22 - (j % 3) * 6, to: PET * 0.55, period: p, easing: "linear" }))))
+        // The console: a lit top edge, a dark panel framed in thin cyan with three status lights, and its glow on the floor.
+        .child(div().absolute().left(-kk(6)).top(PET * 0.84).w(petW + kk(12)).h(kk(14)).bg("#01050a").border_1().border_color("#22d3ee44"))
+        .child(div().absolute().left(-kk(6)).top(PET * 0.84).w(petW + kk(12)).h(Math.max(1, kk(1.5))).bg("#22d3ee"))
+        .child(div().absolute().left(-kk(6)).top(PET * 0.84 + kk(14)).w(petW + kk(12)).h(kk(10))
+          .child(fade("#22d3ee24", 180)))
+        .children(["#22d3ee", "#34d399", "#3b82f6"].map((c, j) => {
+          const led = div().absolute().left(kk(2) + j * kk(6)).top(PET * 0.84 + kk(6)).w(kk(3)).h(kk(2)).bg(c);
+          return a.status === "working" && j === 0 ? led.loop("opacity", { from: 0.25, to: 1, period: 700, easing: "ease-in-out" }) : led.opacity(0.75);
+        }))
+        .child(div().absolute().left(ctr - kk(10)).top(PET * 0.84 + kk(9)).w(kk(20)).h(1).bg("#22d3ee55"))
         // A server rack on the right cubicle panel: one blinking LED per shell job, amber once it has run over a minute.
         .when(act.jobs > 0, (el) => {
           const rackTop = PET * 0.3, rackH = PET * 0.66, fit = Math.max(1, Math.floor((rackH - kk(4)) / kk(5)));
           const leds = Array.from({ length: Math.min(act.jobs, fit) }, (_, i) => div().absolute().left(kk(2)).top(kk(3) + i * kk(5)).w(kk(5)).h(Math.max(2, kk(3))).rounded(1)
-            .bg(i < act.long ? "#f9b84a" : "#a6e3a1").loop("opacity", { from: 0.3, to: 1, period: 360 + ((i * 137) % 420), easing: "linear" }));
-          return el.child(div().absolute().left(petW + kk(2)).top(rackTop).w(kk(9)).h(rackH).rounded(2).bg("#161827").border_1().border_color("#2e3250")
-            .child(div().absolute().left(kk(2)).top(rackH - kk(4)).w(kk(5)).h(kk(1)).bg("#2e3250"))
+            .bg(i < act.long ? "#fbbf24" : "#34d399").loop("opacity", { from: 0.3, to: 1, period: 360 + ((i * 137) % 420), easing: "linear" }));
+          return el.child(div().absolute().left(petW + kk(2)).top(rackTop).w(kk(9)).h(rackH).bg("#01050a").border_1().border_color("#22d3ee55")
+            .child(div().absolute().left(kk(2)).top(rackH - kk(4)).w(kk(5)).h(kk(1)).bg("#22d3ee55"))
             .children(leds));
         })
-        // Runners: a little helper bot per running shell job (three at most, then "+N"), pacing the floor between the desk and
-        // the rack with a parcel, hopping as it goes; amber once its job has run over a minute. All motion is native loops.
+        // Runners: a data packet per running shell job (three at most, then "+N"), shuttling along the floor between the desk and
+        // the rack, hopping as it goes; amber once its job has run over a minute. All motion is native loops.
         .when(act.jobs > 0, (el) => {
           // Sized like an intern (13 units tall), on the floor below the desk, clear of the interns at its front.
           const u = Math.max(1.4, (PET * 0.4) / 13), ru = (v) => Math.round(v * u);
           const rh = ru(13), floor = PET * 0.84 + kk(22) - rh + kk(13), shown = Math.min(act.jobs, 3), extra = act.jobs - shown;
           const x0 = ctr - ru(4), x1 = petW + kk(4);
           const bot = (i) => {
-            const c = i < act.long ? "#f9b84a" : "#a6e3a1", leg = 150 + i * 30;
+            const c = i < act.long ? "#fbbf24" : "#34d399";
             // Paced by an offset from x0, not absolute positions: Herdr doesn't scale loop values by the zoom.
             return div().absolute().left(x0).top(floor + (i % 2) * ru(2)).w(x1 - x0 + ru(9)).h(rh)
               .child(div().absolute().top(0).left(0).w(ru(9)).h(rh).loop("left", { from: i % 2 ? x1 - x0 : 0, to: i % 2 ? 0 : x1 - x0, period: 1700 + i * 600, easing: "ease-in-out" })
               .child(div().absolute().left(0).top(0).w(ru(9)).h(rh).loop("top", { from: 0, to: -ru(2), period: 320 + i * 40, easing: "ease-out" })
-                .child(div().absolute().left(ru(1)).top(0).w(ru(7)).h(ru(6)).rounded(2).bg(c))
-                .child(div().absolute().left(ru(2)).top(ru(2)).w(ru(5)).h(ru(2)).bg("#1e2030")
-                  .child(div().absolute().left(ru(1)).top(0).w(ru(1)).h(ru(2)).bg(c).loop("left", { from: 0, to: ru(3), period: 900, easing: "linear" })))
-                .child(div().absolute().left(ru(2)).top(ru(6)).w(ru(5)).h(ru(4)).bg("#585e82"))
-                .child(div().absolute().left(ru(4)).top(ru(5)).w(ru(5)).h(ru(4)).rounded(1).bg("#e9d8b4").border_1().border_color("#a8946a"))
-                .child(div().absolute().left(ru(2)).top(ru(10)).w(ru(2)).bg("#2b2f45").loop("height", { from: ru(1), to: ru(3), period: leg, easing: "linear" }))
-                .child(div().absolute().left(ru(5)).top(ru(10)).w(ru(2)).bg("#2b2f45").loop("height", { from: ru(3), to: ru(1), period: leg, easing: "linear" }))));
+                .child(div().absolute().left(ru(1)).top(ru(5)).w(ru(7)).h(ru(5)).bg(c + "33").border_1().border_color(c))
+                .child(div().absolute().left(ru(3)).top(ru(7)).w(ru(3)).h(ru(1)).bg(c).loop("opacity", { from: 0.2, to: 1, period: 500 + i * 90, easing: "linear" }))));
           };
           return el.children(Array.from({ length: shown }, (_, i) => bot(i)))
             .when(extra > 0, (e2) => e2.child(div().absolute().left(x1 + ru(4)).top(floor + ru(3)).px(2).rounded(3)
-              .bg(hqShade("#0f111acc")).text_size(Math.max(8, kk(9))).text_color("#cdd6f4").child(`+${extra}`)));
+              .bg(hqShade("#0f111acc")).text_size(Math.max(8, kk(9))).text_color("#d6e2ea").child(`+${extra}`)));
         })
         // Interns in front of the desk, one tiny pet per running sub-agent (three at most, then "+N").
         .when(act.interns.length > 0, (el) => {
@@ -2067,14 +2043,14 @@ export default class Agents extends View {
           return el
             .children(shown.map((it, j) => div().absolute().left(kk(2) + j * step).top(top).child(duckMood(mood(it.status, 0), ih, { species: it.species }))))
             .when(extra > 0, (e2) => e2.child(div().absolute().left(kk(2) + shown.length * step + Math.round(iw * 0.45)).top(top + Math.round(ih * 0.3)).px(3).rounded(3)
-              .bg(hqShade("#0f111acc")).text_size(Math.max(8, kk(9))).text_color("#cdd6f4").child(`+${extra}`)));
+              .bg(hqShade("#0f111acc")).text_size(Math.max(8, kk(9))).text_color("#d6e2ea").child(`+${extra}`)));
         })
         // Papers pile up on the desk as the agent's context fills: one sheet per 10%, the top ones turn pink past 80%.
         .when(Boolean(ctxPct != null && ctxPct >= 5), (el) => {
           const n = Math.max(1, Math.min(10, Math.ceil(ctxPct / 10)));
           const sh = Math.max(2, kk(3)), hot = ctxPct >= 80, full = ctxPct >= 95;
           const sheets = Array.from({ length: n }, (_, k) => div().absolute().left(kk(1) + ((k * 7) % 3 - 1) * kk(1)).top((n - 1 - k) * sh + kk(2)).w(kk(15)).h(sh)
-            .bg(k >= n - 2 && hot ? (k === n - 1 ? "#f5b8c0" : "#f0cbd0") : k % 2 ? "#e9e2d4" : "#f6f1e7").border_b(1).border_color("#b9b19f"));
+            .bg(k >= n - 2 && hot ? (k === n - 1 ? "#ff4d6d" : "#ff4d6daa") : k % 2 ? "#22d3ee66" : "#22d3eeaa").border_b(1).border_color("#000000"));
           const pile = div().id(`pile-${a.address}`).absolute().left(petW - kk(25)).top(PET * 0.84 - n * sh - kk(4)).w(kk(18)).h(n * sh + kk(6)).cursor_pointer()
             .tooltip(`Context ${ctxPct}% used · click to /compact`)
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
@@ -2085,7 +2061,7 @@ export default class Agents extends View {
             .child(pile.top(kk(2)).loop("top", { from: kk(2), to: 0, period: 600, easing: "ease-in-out" })) : pile);
         })
         .when(a.status === "done", (el) => el.child(div().id(`settle-${a.address}`).absolute().left(-kk(3)).top(-kk(13)).w(kk(13)).h(kk(13))
-          .bg("#a6e3a1").flex().items_center().justify_center().cursor_pointer()
+          .bg("#34d399").flex().items_center().justify_center().cursor_pointer()
           .tooltip("Settle: this staff clocks out until their next task")
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           .on_click((_e, cx) => {
@@ -2116,10 +2092,10 @@ export default class Agents extends View {
         // Under the plate: the branch, the model and how long the agent has been in this state.
         .when(Boolean(branch) || Boolean(modelTxt) || Boolean(timeTxt), (el) => el.child(h_flex().mt(2).gap(3).items_center().max_w(Math.max(petW + 22, cellW - 4)).text_size(9.5)
           .when(Boolean(branch), (el) => el
-            .child(div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg("#89b4fa"))))
-            .child(div().min_w(0).truncate().font_family(monoF).text_color("#89b4fa").child(branch)))
+            .child(div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg("#22d3ee"))))
+            .child(div().min_w(0).truncate().font_family(monoF).text_color("#22d3ee").child(branch)))
           .when(Boolean(modelTxt), (el) => el.child(div().min_w(0).truncate().text_color(t.dim).child(branch ? `· ${modelTxt}` : modelTxt)))
-          .when(Boolean(timeTxt), (el) => el.child(div().flex_none().font_family(monoF).text_color(isUrge ? "#fab387" : t.dim).child(branch || modelTxt ? `· ${timeTxt}` : timeTxt)))))
+          .when(Boolean(timeTxt), (el) => el.child(div().flex_none().font_family(monoF).text_color(isUrge ? "#fb923c" : t.dim).child(branch || modelTxt ? `· ${timeTxt}` : timeTxt)))))
         .when(ctx != null && cellW >= 90, (el) => el.child(div().mt(2).max_w(Math.max(petW + 22, cellW - 4)).child(vitalsBars(t, ctx, `farm-vitals-${a.address}`, Math.max(petW + 22, cellW - 4)))));
     });
     // A dotted line of sparks between two desks that are about to clash.
@@ -2129,7 +2105,7 @@ export default class Agents extends View {
         const A = posOf.get(addr), B = posOf.get(o);
         if (addr >= o || !A || !B) continue;
         const n = Math.max(3, Math.min(40, Math.floor(Math.hypot(B.x - A.x, B.y - A.y) / 10)));
-        for (let k = 1; k < n; k++) links.push(div().absolute().left(A.x + ((B.x - A.x) * k) / n - 2).top(A.y + ((B.y - A.y) * k) / n - 2).w(4).h(4).bg(c.kind === "file" ? "#ff5370" : "#f9b84a")
+        for (let k = 1; k < n; k++) links.push(div().absolute().left(A.x + ((B.x - A.x) * k) / n - 2).top(A.y + ((B.y - A.y) * k) / n - 2).w(4).h(4).bg(c.kind === "file" ? "#ff5370" : "#fbbf24")
           .loop("opacity", { from: 0.1, to: 1, period: 700 + (k % 4) * 140, easing: "ease-in-out" }));
       }
     }
@@ -2209,28 +2185,23 @@ export default class Agents extends View {
         );
       })
       .when(list.length === 0 && settledFloor === 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg(hqShade("#0f111acc")).border_1().border_color(hqShade("#313244")).text_size(12).text_color("#ffffff").child("No staff on this floor yet. Hire one with the + above, or start an agent in this space.")))
-      .when(list.length === 0 && settledFloor > 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg(hqShade("#0f111acc")).border_1().border_color(hqShade("#313244")).text_size(12).text_color("#a6e3a1").child("Everyone shipped has clocked out. Click the ✓ settled chip in the corner to bring them back.")))
-      .when(hidden > 0, (el) => el.child(div().absolute().right(8).top(horizon + 6).px(8).py(3).bg(hqShade("#11111bdd")).border_1().border_color(hqShade("#45475a")).text_size(11).text_color("#cdd6f4").child(`+${hidden} more · narrow the panel to list all`)))
+      .when(list.length === 0 && settledFloor > 0, (el) => el.child(div().absolute().left(12).top(sz.height * 0.5).w(sz.width - 24).px(8).py(6).bg(hqShade("#0f111acc")).border_1().border_color(hqShade("#313244")).text_size(12).text_color("#34d399").child("Everyone shipped has clocked out. Click the ✓ settled chip in the corner to bring them back.")))
+      .when(hidden > 0, (el) => el.child(div().absolute().right(8).top(horizon + 6).px(8).py(3).bg(hqShade("#11111bdd")).border_1().border_color(hqShade("#45475a")).text_size(11).text_color("#d6e2ea").child(`+${hidden} more · narrow the panel to list all`)))
       .children(links)
       .children(this.drag?.moved ? [...pets.filter((_, i) => seated[i].address !== this.drag.addr), ...pets.filter((_, i) => seated[i].address === this.drag.addr)] : pets)
       .when(Boolean(this.notice), (el) => {
-        const box = v_flex().id("oc-notice").absolute().left(8).right(8).top(horizon + 6).px(8).py(6).gap(6).bg(hqShade("#11111bee")).border_1().border_color("#89b4fa").text_size(11).text_color("#cdd6f4")
+        const box = v_flex().id("oc-notice").absolute().left(8).right(8).top(horizon + 6).px(8).py(6).gap(6).bg(hqShade("#11111bee")).border_1().border_color("#22d3ee").text_size(11).text_color("#d6e2ea")
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation());
         return el.child(box.cursor_pointer().on_click((_e, cx) => { this.notice = null; cx.notify(); }).child(this.notice));
       })
-      .when(settledCount > 0, (el) => el.child(div().id("settled-undo").absolute().right(8).top(this.notice ? horizon + 84 : horizon + 6).px(8).py(3).bg(hqShade("#11111bdd")).border_1().border_color(hqShade("#45475a")).text_size(11).text_color("#a6e3a1").cursor_pointer()
+      .when(settledCount > 0, (el) => el.child(div().id("settled-undo").absolute().right(8).top(this.notice ? horizon + 84 : horizon + 6).px(8).py(3).bg(hqShade("#11111bdd")).border_1().border_color(hqShade("#45475a")).text_size(11).text_color("#34d399").cursor_pointer()
         .tooltip("Bring settled staff back on every floor")
         .on_click((_e, cx) => { this.settled.clear(); try { localStorage.removeItem("settled"); } catch { /* storage disabled: next render retries */ } cx.notify(); })
         .child(`✓ ${settledCount} settled`)));
 
-    // Pixel UI: notched 2px frames, a hard bottom shadow, a mono caps title and a hand-drawn magnifier.
-    const frame = (bc, bg) => [
-      div().absolute().left(2).right(2).top(0).bottom(0).bg(bg),
-      div().absolute().left(0).top(2).bottom(2).w(2).bg(bc), div().absolute().right(0).top(2).bottom(2).w(2).bg(bc),
-      div().absolute().left(2).right(2).top(0).h(2).bg(bc), div().absolute().left(2).right(2).bottom(0).h(2).bg(bc),
-    ];
-    const MAG = [[2, 0, 4, 1], [1, 1, 1, 1], [6, 1, 1, 1], [0, 2, 1, 4], [7, 2, 1, 4], [1, 6, 1, 1], [6, 6, 1, 1], [2, 7, 4, 1], [7, 7, 2, 1], [8, 8, 2, 1], [9, 9, 1, 1]];
-    const magnifier = (c) => div().relative().w(15).h(15).flex_none().children(MAG.map(([x, y, w, h]) => div().absolute().left(x * 1.5).top(y * 1.5).w(w * 1.5).h(h * 1.5).bg(c)));
+    // Control-room UI: flat 1px frames with square corners, a mono caps title and a line magnifier.
+    const frame = (bc, bg) => [div().absolute().left(0).right(0).top(0).bottom(0).bg(bg).border_1().border_color(bc)];
+    const magnifier = (c) => svg("mods/company-brand/search.svg").size(15).flex_none().text_color(c);
     const mono = "JetBrains Mono";
 
     return v_flex()
@@ -2242,10 +2213,9 @@ export default class Agents extends View {
       .border_color(t.border)
       .text_size(13)
       .when(!collapsed, (el) => el.child(div().id("staff-search").relative().mx(10).mt(10).mb(8).h(32).flex_none()
-        .child(div().absolute().left(2).right(2).bottom(-2).h(2).bg(hqShade("#11111b")))
-        .children(frame(this.typing ? "#89b4fa" : hqShade("#45475a"), hqShade("#11111b")))
+        .children(frame(this.typing ? "#22d3ee" : "#22d3ee33", "#01050a"))
         .child(h_flex().size_full().pl(10).pr(8).gap(8).items_center()
-          .child(magnifier(this.typing ? "#89b4fa" : "#7f849c"))
+          .child(magnifier(this.typing ? "#22d3ee" : "#64748b"))
           .child(div().flex_1().min_w(0).h_full().flex().items_center().cursor_text().on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .child(Input.new(this.searchInput).h_full().text_size(12).font_family(mono).text_color(t.foreground)))
           .when(Boolean(q), (e2) => e2
@@ -2253,19 +2223,19 @@ export default class Agents extends View {
             .child(div().id("staff-clear").flex_none().px(4).text_size(14).font_family(mono).text_color(t.dim).cursor_pointer().hover((s) => s.text_color(t.foreground))
               .on_click((_e, cx) => { this.searchInput.set_value(""); this.query = ""; cx.notify(); }).child("×")))
           // The floor's tools share the bar: a 2px rule, then needs-you, hire, figures, floor plan and sort.
-          .child(div().w(2).h(16).flex_none().bg(hqShade("#45475a")))
+          .child(div().w(1).h(16).flex_none().bg("#22d3ee33"))
           .child(h_flex().gap(8).items_center().flex_none()
                 .when(blockedAll.length > 0, (el) => el.child(div().id("ag-needs-you").relative().w(14).h(14).flex_none().cursor_pointer()
                   .tooltip(`${blockedAll.length} ${blockedAll.length === 1 ? "agent needs" : "agents need"} you · open the list`)
                   .on_click(() => this.openNeedsYou())
-                  .children([[6, 0, 2, 1], [4, 1, 6, 1], [3, 2, 8, 1], [2, 3, 10, 7], [1, 10, 12, 2], [0, 12, 14, 1], [5, 13, 4, 1], [6, 14, 2, 1]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg("#f9e2af")))
-                  .child(div().absolute().right(-5).top(-5).min_w(10).h(10).px(2).border_1().border_color(hqShade("#11111b")).bg("#f38ba8").flex().items_center().justify_center().text_size(7.5).font_bold().text_color(hqShade("#11111b")).child(String(blockedAll.length)))))
+                  .children([[6, 0, 2, 1], [4, 1, 6, 1], [3, 2, 8, 1], [2, 3, 10, 7], [1, 10, 12, 2], [0, 12, 14, 1], [5, 13, 4, 1], [6, 14, 2, 1]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg("#ff4d6d")))
+                  .child(div().absolute().right(-5).top(-5).min_w(10).h(10).px(2).border_1().border_color("#000000").bg("#ff4d6d").flex().items_center().justify_center().text_size(7.5).font_bold().text_color(hqShade("#11111b")).child(String(blockedAll.length)))))
                 .when(Boolean(this.fileError), (el) => el.child(div().id("ag-file-error").text_size(11).font_bold().text_color(t.blocked)
                   .tooltip(`${this.fileError}. Using the last good figures.`).child("!")))
                 .child(div().id("ag-hire").relative().w(14).h(14).flex_none().cursor_pointer()
                   .tooltip("Hire staff: a new agent in its own git worktree")
                   .on_click((_e, cx) => this.openHire(cx))
-                  .children([[5, 1, 4, 12], [1, 5, 12, 4]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg(this.hiring.open ? "#f9e2af" : "#89b4fa"))))
+                  .children([[6, 1, 2, 12], [1, 6, 12, 2]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h).bg(this.hiring.open ? "#a5f3fc" : "#22d3ee"))))
                 .child(div()
                   .id("ag-figures")
                   .text_color(t.dim)
@@ -2277,7 +2247,7 @@ export default class Agents extends View {
                   .tooltip(`Floor plan: ${planOf(chosenPlan?.plan).name} · arrange the desks`)
                   .on_click(() => { if (activeId) openFloorMenu(activeId); })
                   .children([[4, 0, 6, 4], [0, 6, 6, 3], [8, 6, 6, 3], [0, 11, 6, 3], [8, 11, 6, 3]].map(([x, y, w, h]) => div().absolute().left(x).top(y).w(w).h(h)
-                    .bg(floorPlan === "cubicles" ? "#7f849c" : "#89b4fa"))))
+                    .border_1().border_color(floorPlan === "cubicles" ? "#64748b" : "#22d3ee"))))
                 .child(
                   div()
                     .id("ag-sort")
@@ -2293,20 +2263,20 @@ export default class Agents extends View {
         const box = (state) => div().w_full().h(26).px(8).flex().items_center().bg(hqShade("#181825")).border_1().border_color(hqShade("#45475a"))
           .child(Input.new(state).h_full().w_full().text_size(11.5).font_family(mono).text_color(t.foreground));
         const btn = (id, text, fill, ink, act) => div().id(id).px(10).h(24).flex().items_center().cursor_pointer().bg(fill).text_size(10.5).font_family(mono).font_bold().text_color(ink).on_click(act).child(text);
-        return el.child(div().relative().mx(10).mb(8).flex_none().children(frame("#89b4fa", hqShade("#11111b")))
+        return el.child(div().relative().mx(10).mb(8).flex_none().children(frame("#22d3ee", "#01050a"))
           .child(v_flex().px(12).py(10).gap(6)
-            .child(div().font_family(mono).font_bold().text_size(10).text_color("#89b4fa").child("HIRE STAFF · NEW WORKTREE"))
+            .child(div().font_family(mono).font_bold().text_size(10).text_color("#22d3ee").child("HIRE STAFF · NEW WORKTREE"))
             .child(box(this.ticketInput))
             .child(box(this.repoInput))
             .child(h_flex().gap(4).flex_wrap().children(["claude", "codex", "opencode", "agy", "hermes"].map((pg) => div().id(`hire-${pg}`).px(8).h(22).flex().items_center().cursor_pointer().border_1()
-              .border_color(h.program === pg ? "#89b4fa" : hqShade("#45475a")).bg(h.program === pg ? "#89b4fa22" : hqShade("#181825")).text_size(10.5).font_family(mono).text_color(h.program === pg ? "#89b4fa" : "#a6adc8")
+              .border_color(h.program === pg ? "#22d3ee" : hqShade("#45475a")).bg(h.program === pg ? "#22d3ee22" : hqShade("#181825")).text_size(10.5).font_family(mono).text_color(h.program === pg ? "#22d3ee" : "#94a3b8")
               .on_click((_e, cx) => { h.program = pg; cx.notify(); }).child(pg))))
             .when(Boolean(h.error), (e2) => e2.child(div().text_size(10.5).text_color("#ff5370").child(h.error)))
-            .child(h_flex().gap(6).child(btn("hire-go", h.busy ? "Creating..." : "Hire", "#89b4fa", hqShade("#11111b"), (_e, cx) => this.doHire(cx)))
-              .child(btn("hire-cancel", "Cancel", hqShade("#313244"), "#cdd6f4", (_e, cx) => this.openHire(cx))))));
+            .child(h_flex().gap(6).child(btn("hire-go", h.busy ? "Creating..." : "Hire", "#22d3ee", hqShade("#11111b"), (_e, cx) => this.doHire(cx)))
+              .child(btn("hire-cancel", "Cancel", hqShade("#313244"), "#d6e2ea", (_e, cx) => this.openHire(cx))))));
       })
       .child(collapsed ? v_flex().id("ag-list").flex_1().min_h(0).px(0).overflow_y_scrollbar().mode("always").children(rows()) : farm)
-      .when(collapsed && settledCount > 0, (el) => el.child(h_flex().h(22).px(6).items_center().child(div().id("settled-undo-rail").px(6).h(17).flex().items_center().border_1().border_color("#a6e3a155").bg("#a6e3a122").text_size(10).text_color("#a6e3a1").cursor_pointer()
+      .when(collapsed && settledCount > 0, (el) => el.child(h_flex().h(22).px(6).items_center().child(div().id("settled-undo-rail").px(6).h(17).flex().items_center().border_1().border_color("#34d39955").bg("#34d39922").text_size(10).text_color("#34d399").cursor_pointer()
         .tooltip("Bring settled staff back on every floor")
         .on_click((_e, cx) => { this.settled.clear(); try { localStorage.removeItem("settled"); } catch { /* storage disabled: next render retries */ } cx.notify(); })
         .child(`✓ ${settledCount} settled`))))

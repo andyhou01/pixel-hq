@@ -5,15 +5,10 @@ import { agentOf, duckMood, duckWidth, mood } from "./duck.js";
 
 const MONO = "JetBrains Mono";
 
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
 
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 
 const RING = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
@@ -125,7 +120,7 @@ export default class CompanyPane extends View {
       .font_family(MONO).font_bold().text_size(9.5).text_color(color)
       .when(Boolean(iconEl), el => el.child(iconEl))
       .child(text.toUpperCase());
-    const status = st === "working" ? chip("typing", "#89b4fa", spinner("#89b4fa", this.frame))
+    const status = st === "working" ? chip("typing", "#22d3ee", spinner("#22d3ee", this.frame))
       : st === "blocked" ? chip("needs you", t.blocked ?? "#e8744f", bang(t.blocked ?? "#e8744f"))
       : st === "done" ? chip("shipped", t.done ?? "#8ec07c", tick(t.done ?? "#8ec07c"))
       : species ? chip("on break", t.dim ?? "#9a8f86") : null;
@@ -153,12 +148,12 @@ export default class CompanyPane extends View {
       .child(h_flex().flex_none().gap(7).items_center()
         .child(edit("name", div().id(`pn-${pane}`).truncate().max_w(220).px(3).font_family(MONO).font_bold().text_size(12).text_color(t.foreground).child(title), 170))
         .child(edit("role", div().id(`pr-${pane}`).flex_none().px(6).h(18).flex().items_center().relative()
-          .children(notch("#89b4fa22", [0, 0, 0, 0]))
-          .child(div().absolute().left(1).right(1).top(0).h(1).bg("#89b4fa66"))
-          .child(div().absolute().left(1).right(1).bottom(0).h(1).bg("#89b4fa66"))
-          .child(div().absolute().left(0).top(1).bottom(1).w(1).bg("#89b4fa66"))
-          .child(div().absolute().right(0).top(1).bottom(1).w(1).bg("#89b4fa66"))
-          .font_family(MONO).font_bold().text_size(9.5).text_color("#b4befe")
+          .children(notch("#22d3ee22", [0, 0, 0, 0]))
+          .child(div().absolute().left(1).right(1).top(0).h(1).bg("#22d3ee66"))
+          .child(div().absolute().left(1).right(1).bottom(0).h(1).bg("#22d3ee66"))
+          .child(div().absolute().left(0).top(1).bottom(1).w(1).bg("#22d3ee66"))
+          .child(div().absolute().right(0).top(1).bottom(1).w(1).bg("#22d3ee66"))
+          .font_family(MONO).font_bold().text_size(9.5).text_color("#a5f3fc")
           .child((custom.role ?? ROLE(p)).toUpperCase()), 120)))
       .child(div().flex_1().truncate().font_family(MONO).text_size(11).text_color(t.dim).child(folder(p.cwd)))
       .when(Boolean(status), el => el.child(status))

@@ -99,14 +99,9 @@ function formatTime(seconds) {
   return `${m.toString().padStart(2, "0")}:${rem.toString().padStart(2, "0")}`;
 }
 
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-const box = (frame, fill, shadow) => [
-  ...notch(shadow, [2, 0, 2, 0]),
-  ...notch(frame, [0, 2, 0, 2]),
-  ...notch(fill, [2, 4, 2, 4]),
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+const box = (frame, fill, _shadow) => [
+  div().absolute().left(0).right(2).top(0).bottom(2).bg(fill).border_1().border_color(frame),
 ];
 // A pixel button: a framed, hard-shadowed chip with mono text.
 const chip = (el, t) => el.relative().h(24).pl(9).pr(11).pt(4).pb(6).items_center().cursor_pointer()
@@ -216,20 +211,20 @@ export default class WorkspaceStatus extends View {
     const label = (icon, text) => h_flex().gap(6).items_center().child(svg(`mods/company-status/${icon}.svg`).size(13)).child(text.toUpperCase());
     const pill = (color, text) => h_flex().gap(6).items_center().child(div().size(6).bg(color)).child(text.toUpperCase());
     return h_flex().size_full().px(14).gap(14).items_center().bg(t.chrome).border_t(1).border_color(t.surface).font_family(MONO).text_size(11).text_color(t.muted)
-      .child(div().font_bold().text_size(11).text_color("#b4befe").child("PIXEL HQ"))
+      .child(div().font_bold().text_size(11).text_color("#a5f3fc").child("PIXEL HQ"))
       .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
       .when(Boolean(currentBranch), el => el.child(label("branch", currentBranch)))
       .child(div().text_color(t.dim).child(`${list.length} ON THE TEAM`))
       .when(Boolean(shared("pixel-hq.updating")), (el) => el.child(
         h_flex().id("update-status-pill").gap(6).items_center().px(7).py(2)
-          .bg("#89b4fa").text_color(t.chrome)
+          .bg("#22d3ee").text_color(t.chrome)
           .tooltip("Downloading Pixel HQ update...")
           .child(div().font_bold().text_size(11).child("⏳ Updating Pixel HQ..."))
       ))
       .when(Boolean(!shared("pixel-hq.updating") && shared("pixel-hq.new-version")), (el) => {
         const upd = shared("pixel-hq.new-version");
         const urgent = Boolean(upd?.isUrgent);
-        const pillBg = urgent ? (t.blocked ?? "#f38ba8") : t.accent;
+        const pillBg = urgent ? (t.blocked ?? "#ff4d6d") : t.accent;
         const verText = upd?.versionLabel ?? `v${upd.version}`;
         const pillText = urgent ? `⚠️ Urgent update: ${verText}` : `✨ New update: ${verText}`;
         const tooltip = urgent
@@ -243,7 +238,7 @@ export default class WorkspaceStatus extends View {
             .child(div().font_bold().text_size(11).child(pillText))
         );
       })
-      .when(n("working") > 0, el => el.child(pill("#89b4fa", `${n("working")} typing`)))
+      .when(n("working") > 0, el => el.child(pill("#22d3ee", `${n("working")} typing`)))
       .when(n("blocked") > 0, el => el.child(div().id("needs-you-pill").cursor_pointer().px(4).hover(s => s.bg(t.hover))
         .tooltip("Open the needs-you list")
         .on_click(() => openOverlay({ mod: "company-agents", kind: "popup", frame: "none", width: 340, height: Math.min(440, Math.max(150, 52 + n("blocked") * 56)), props: { needsYou: true } }))
@@ -267,7 +262,7 @@ export default class WorkspaceStatus extends View {
                 .max_w(170)
                 .cursor_pointer()
                 .bg(hqShade("#313244"))
-                .text_color("#f9e2af")
+                .text_color("#fbbf24")
                 .tooltip(setup.msg || "Installing audio engine... · Click to view")
                 .on_click(() => run("mod.open", { name: "company-music" }))
                 .on_mouse_down("right", (_e, cx) => {
@@ -332,7 +327,7 @@ export default class WorkspaceStatus extends View {
                     .justify_center()
                     
                     .text_size(14)
-                    .text_color(isPlaying ? "#a6e3a1" : "#89b4fa")
+                    .text_color(isPlaying ? "#34d399" : "#22d3ee")
                     .hover((s) => s.bg(t.hover))
                     .tooltip(playPauseTooltip)
                     .on_click((_e, cx) => this.musicAction(isPlaying ? "pause" : "resume", cx))
@@ -348,7 +343,7 @@ export default class WorkspaceStatus extends View {
                     .justify_center()
                     
                     .text_size(13.5)
-                    .text_color("#f38ba8")
+                    .text_color("#ff4d6d")
                     .hover((s) => s.bg(t.hover))
                     .tooltip("Stop playback")
                     .on_click((_e, cx) => this.musicAction("stop", cx))
@@ -388,7 +383,7 @@ export default class WorkspaceStatus extends View {
                       div()
                         .text_size(10)
                         .font_family(MONO)
-                        .text_color(isPlaying ? "#89b4fa" : t.dim)
+                        .text_color(isPlaying ? "#22d3ee" : t.dim)
                         .child(timeText)
                     )
                 );
