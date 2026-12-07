@@ -1,46 +1,37 @@
-// The Claude crab at work, in the same pixel rectangles and API the Pond duck used.
-// Herdr draws SVG still, so every motion here is a native .loop():
-// no timers, no re-renders, and it only runs while the crab is on screen.
+// The agents as tech units: an armoured helmet with a glowing visor, an antenna, a torso with a status core and a hover pad,
+// in the same rectangles and API the Pond duck used. Each program keeps its colour and its visor glyph, so it is still
+// recognisable: Claude coral, Copilot's mint pill eyes, Codex's ">_" prompt, Antigravity's arch, Hermes in gold.
+// Herdr draws SVG still, so every motion here is a native .loop(): no timers, no re-renders, and it only runs while
+// the unit is on screen.
 //
-// Units are the canvas's, with the origin at the crab's body group. The canvas always
-// leaves room on the left for the desk props, so swapping moods never moves the body.
+// Units are the canvas's, with the origin at the unit's body group. The canvas always leaves room on the left for the
+// holograms, so swapping moods never moves the body.
 //
-//   working  ("stab")    – typing on a laptop, code scrolling by
-//   blocked  ("angry")   – waving a claw, a "!" blinking: needs you
-//   waiting  ("scowl")   – same, urgent: "!!" blinking faster, claw waving harder
-//   done     ("happy")   – claws up, hopping, sparkles
-//   idle     ("content") – coffee break, eyes closed, steam rising
-// Everyone wears a company badge.
+//   working  ("stab")    – typing at a holo terminal, code streaming, the visor scanning
+//   blocked  ("angry")   – a red alert hologram blinking, an arm waving: needs you
+//   waiting  ("scowl")   – same, urgent: two alerts blinking faster, the arm waving harder
+//   done     ("happy")   – arms up, hopping, a green check hologram
+//   idle     ("content") – standby: visor dimmed, a power cell recharging
+//   snooze               – powered down: visor dark, Zs drifting up
+//   urge                 – wake-up alarm: eyes wide, an amber warning shaking
 
 import { div } from "gpui-kit";
 
-const BODY = "#D97757";   // Claude orange
-const SHADE = "#B5593B";  // claws and legs
-const EYE = "#2A1A14";
-const SCREEN = "#2B2B33";
-const BASE = "#9A9CA6";
-const CODE = "#F0A58A";
-const AMBER = "#F2C94C";
-const MUG = "#F4E9DC";
-const STEAM = "#FFFFFF";
-const BADGE = "#F4E9DC";
-const BADGE_TOP = "#8C4A33";
+const SHELL = "#070d14"; // the armour
+const VISOR = "#02060a";
+const RED = "#ff4d6d", GREEN = "#34d399", AMBER = "#fbbf24", CYAN = "#22d3ee", SLATE = "#334155";
 
-// One species per agent program: Claude is the orange crab, Codex a blue terminal robot, OpenCode a penguin, Antigravity the rainbow arch,
-// Hermes the herald in a gold winged helmet, Copilot its goggled helmet logo, the rest sheep.
+// One species per agent program (the names stay those of the old creatures, so saved figure sets still match):
+// `accent` frames the unit, `accent2` lights the crest and ear nodes, `eye` is the visor's glyph colour.
 const SPECIES = {
-  herald: { body: "#2F3346", shade: "#22263A", eye: "#F5F1E6", badge: "#E8B04A", wings: true },
-  crab: { body: "#D97757", shade: "#B5593B", eye: "#2A1A14", badge: "#F4E9DC" },
-  bot: { body: "#5B6CF0", shade: "#4553C9", eye: "#DDE4FF", badge: "#F4E9DC", bot: true, screen: "#1B2140", glyph: "#DDE4FF", legs: [88, 152], legW: 30 },
-  penguin: { body: "#35425E", shade: "#2E3A52", eye: "#1B2130", badge: "#F2A33A", round: true },
-  arch: { body: "#3186FF", shade: "#E8743B", eye: "#14131f", badge: "#F4E9DC", arch: true, legs: [70, 126], legW: 54 },
-  sheep: { body: "#F1E7D3", shade: "#4A3B33", eye: "#FFFFFF", badge: "#E8744F", face: "#4A3B33" },
-  // GitHub Copilot, drawn from its logo: a gradient helmet (pink crown, sky-blue goggles, royal-blue chin), violet ear flaps,
-  // a dark face with two mint pill eyes. No arms.
-  copilot: {
-    body: "#6FB0FB", shade: "#384EBD", eye: "#86F7A9", badge: "#F4E9DC", copilot: true, arms: false, plate: "#0E1220", legs: [92, 136], legW: 22,
-    col: { cap: "#DE94FE", sky: "#6FB0FB", mid: "#549EFD", blue: "#3C77FD", deep: "#0B57EB", earHi: "#9475FD", ear: "#7C6DFD", earLo: "#665CDE", earBase: "#384EBD", chin: "#1D64FC", chinLo: "#143BA4", navy: "#0A2339" },
-  },
+  herald: { accent: "#E8B04A", accent2: "#F5F1E6", eye: "#F5F1E6", glyph: "slits", wings: true },
+  crab: { accent: "#D97757", accent2: "#F0A58A", eye: "#FFD8C7", glyph: "slits" },
+  bot: { accent: "#5B6CF0", accent2: "#8E9CFF", eye: "#DDE4FF", glyph: "prompt" },
+  penguin: { accent: "#7D8FB8", accent2: "#F5A623", eye: "#F7F4EC", glyph: "round" },
+  arch: { accent: "#3186FF", accent2: "#F6A03A", eye: "#ffffff", glyph: "arch" },
+  sheep: { accent: "#94A3B8", accent2: "#E2E8F0", eye: "#E2E8F0", glyph: "slits" },
+  // GitHub Copilot: the logo's blue helmet with a violet crown, two upright mint pill eyes, and no arms.
+  copilot: { accent: "#549EFD", accent2: "#DE94FE", eye: "#86F7A9", glyph: "pills", arms: false },
 };
 
 const AGENTS = [
@@ -52,118 +43,13 @@ const AGENTS = [
   { match: (k) => k.includes("copilot"), species: "copilot", role: "Pair Programmer" },
 ];
 
-// Copilot's head in body units (250 x 198), traced from the 24x24 logo at ~10.4 units per logo unit.
-// [x, y, w, h, colour], back to front: the shell in bands top to bottom (lit from the left), the ear flaps, the chin,
-// then the goggle lenses and the face plate, both dark with a navy floor.
-const copilotHead = (sp) => {
-  const c = sp.col, P = sp.plate;
-  return [
-    [89, 0, 73, 6, c.cap], [67, 6, 116, 8, c.cap],
-    [55, 14, 140, 8, c.sky], [47, 22, 156, 9, c.sky], [38, 31, 158, 21, c.sky], [196, 31, 17, 21, c.mid],
-    [30, 52, 172, 28, c.mid], [202, 52, 18, 39, c.deep], [30, 80, 172, 11, c.blue],
-    [30, 91, 190, 8, c.blue], [14, 91, 16, 8, c.earHi], [220, 91, 17, 8, c.earHi],
-    [4, 99, 47, 9, c.earHi], [199, 99, 47, 9, c.earHi],
-    [0, 108, 51, 38, c.ear], [199, 108, 51, 38, c.ear], [0, 108, 8, 38, c.earLo], [242, 108, 8, 38, c.earLo],
-    [4, 146, 242, 9, c.earBase],
-    [13, 155, 225, 13, c.chin], [13, 155, 14, 13, c.chinLo], [224, 155, 14, 13, c.chinLo],
-    [27, 168, 196, 14, c.chin], [27, 178, 29, 4, c.chinLo], [194, 178, 29, 4, c.chinLo],
-    [56, 182, 138, 11, c.chin], [56, 189, 34, 4, c.chinLo], [160, 189, 34, 4, c.chinLo],
-    [90, 193, 70, 5, c.chinLo],
-    [58, 27, 42, 6, P], [48, 33, 62, 49, P], [56, 82, 48, 6, c.navy],
-    [150, 27, 42, 6, P], [140, 33, 62, 49, P], [146, 82, 48, 6, c.navy],
-    [116, 78, 18, 14, P], [63, 92, 125, 7, P], [51, 99, 148, 52, P],
-    [58, 151, 134, 12, P], [78, 163, 94, 8, c.navy], [102, 171, 46, 5, c.navy],
-  ];
-};
 export function agentOf(key) {
   const k = String(key ?? "").toLowerCase();
   return AGENTS.find((a) => a.match(k)) ?? null;
 }
 export const speciesOf = (key) => agentOf(key)?.species ?? "sheep";
 
-// Antigravity's arch: a smooth bell, warm at the crown (red and orange), cooling through yellow and green to blue feet.
-// Built once from thin rows (10 units tall), each blended left to right, so it reads as a soft gradient.
-const hexRgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-const mixRgb = (a, b, t) => "#" + hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
-const ramp = (stops, t) => {
-  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mixRgb(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]));
-  return stops.at(-1)[1];
-};
-// Antigravity: a gradient cube head, a blue-green torso with the Antigravity badge on the chest,
-// orange arms and boots. Built from thin rects blended from red/orange at the crown through green to blue.
-const HEAD_L = [[0, "#F4723A"], [0.38, "#F6B03A"], [0.7, "#8FCB4F"], [1, "#52C08C"]];
-const HEAD_R = [[0, "#F7803A"], [0.35, "#D6C24A"], [0.62, "#7BD07A"], [0.85, "#45B8A8"], [1, "#3186FF"]];
-const TORSO = [[0, "#3186FF"], [0.55, "#35A3C4"], [1, "#52C08C"]];
-const ARCH = (() => {
-  const out = [];
-  // Top face of the cube: rows that widen toward the front edge.
-  for (let y = 8; y < 44; y += 3) {
-    const t = (y - 8) / 36, x0 = 62 - t * 22, x1 = 182 + t * 14;
-    for (let k = 0; k < 4; k++) out.push([x0 + ((x1 - x0) / 4) * k, y, (x1 - x0) / 4 + 0.6, 3.6, mixRgb(mixRgb("#FF5A3C", "#FF9A4A", k / 3), "#FFB36A", t * 0.5)]);
-  }
-  // Front-left face (the arch side) and the wide right face (the face), in 6-unit rows.
-  for (let y = 44; y < 134; y += 6) {
-    const t = (y - 44) / 90;
-    out.push([40, y, 64, 6.6, ramp(HEAD_L, t)]);
-    for (let k = 0; k < 4; k++) out.push([104 + k * 23, y, 23.6, 6.6, mixRgb(ramp(HEAD_R, t), ramp(HEAD_L, t), 0.35 - k * 0.1)]);
-  }
-  out.push([104, 44, 3, 90, "#ffffff55"]);
-  // Neck ring and a round torso.
-  out.push([64, 132, 122, 10, "#3186FF"], [64, 132, 122, 3, "#6FB2FF"]);
-  for (let y = 142; y < 208; y += 6) out.push([68, y, 114, 6.6, ramp(TORSO, (y - 142) / 66)]);
-  // The Antigravity logo sits straight on the suit (no plate), to the right and a little higher, with a thin pale halo.
-  const logo = [[134, 156, 8, 3, "#FC413D"], [131, 159, 14, 3, "#F5A83A"], [128, 162, 20, 3, "#9BCB4E"], [126, 165, 8, 12, "#3186FF"], [142, 165, 8, 12, "#3186FF"], [130, 165, 16, 3, "#3186FF"]];
-  for (const [x, y, w, h] of logo) out.push([x - 2, y - 2, w + 4, h + 4, "#eaf6ffcc"]);
-  for (const l of logo) out.push(l);
-  return out;
-})();
-
-const runs = (inside, x0, x1, y0, y1, g, color) => {
-  const out = [];
-  for (let y = y0; y < y1; y += g) {
-    let start = null;
-    for (let x = x0; x <= x1 + g; x += g) {
-      const on = x <= x1 && inside(x + g / 2, y + g / 2);
-      if (on && start === null) start = x;
-      if (!on && start !== null) { out.push([start, y, x - start, g + 0.4, typeof color === "function" ? color(y) : color]); start = null; }
-    }
-  }
-  return out;
-};
-const inPenguin = (x, y) => (x - 125) ** 2 + (y - 112) ** 2 <= 92 ** 2;
-const inPenguinFace = (x, y) => (x - 98) ** 2 + (y - 90) ** 2 <= 40 ** 2 || (x - 152) ** 2 + (y - 90) ** 2 <= 40 ** 2 || ((x - 125) / 64) ** 2 + ((y - 152) / 50) ** 2 <= 1;
-const PENGUIN_COAT = [[0, "#4A5B80"], [0.5, "#35425E"], [1, "#262F44"]];
-const PENGUIN = [
-  ...runs(inPenguin, 30, 220, 18, 206, 5, (y) => ramp(PENGUIN_COAT, (y - 20) / 184)),
-  ...runs((x, y) => inPenguin(x, y) && (x - 131) ** 2 + (y - 118) ** 2 > 92 ** 2, 30, 220, 18, 206, 5, "#6479A3"),
-  ...runs((x, y) => inPenguin(x, y) && inPenguinFace(x, y), 30, 220, 40, 206, 5, (y) => (y > 178 ? "#E4DFD3" : "#F7F4EC")),
-  [117, 10, 10, 12, "#4A5B80"], [127, 4, 8, 12, "#4A5B80"],
-];
-const PENGUIN_FEET = [[66, 206, 48, 12, "#F5A623"], [136, 206, 48, 12, "#F5A623"]];
-
-// Hermes: a gold helmet across the top of the head and a white wing on each side of it, flapping (fast when cheering or alarmed).
-// The wings stay inside the body group's 250 units so nothing is clipped.
-const GOLD = "#E8B04A", GOLD_DARK = "#B8862E", FEATHER = "#F5F1E6", FEATHER_SHADE = "#C9C3B4";
-function heraldHelmet(rect, motion, px, { cheer, typing, urging, fast = (ms) => ms }) {
-  const wing = (side) => {
-    const x = (v, w) => (side < 0 ? v : 250 - v - w);
-    return div().absolute().left(0).top(0).w(px(1)).h(px(1))
-      .child(rect(x(0, 25), 2, 25, 10, FEATHER))
-      .child(rect(x(5, 20), 12, 20, 10, FEATHER))
-      .child(rect(x(11, 14), 22, 14, 8, FEATHER_SHADE));
-  };
-  const period = cheer || urging ? 240 : typing ? fast(520) : 1100;
-  const flap = (el) => motion(el, "top", { from: px(0), to: px(-5), period, easing: "ease-in-out" });
-  return [
-    rect(25, 0, 200, 24, GOLD),
-    rect(25, 24, 200, 6, GOLD_DARK),
-    rect(115, 0, 20, 24, "#F4CB6E"),
-    flap(wing(-1)),
-    flap(wing(1)),
-  ];
-}
-
-const ROOM = 118; // desk props reach left of the body group
+const ROOM = 118; // the holograms reach left of the body group
 const WIDTH = ROOM + 250;
 const HEIGHT = 240;
 const BOB = { period: 1200, easing: "ease-out" };
@@ -190,11 +76,11 @@ export const DUCK_CENTER = (ROOM + 125) / WIDTH;
 // The moods a figure set can pick, in the order the editor shows them.
 export const MOODS = [
   { id: "stab", label: "Typing" },
-  { id: "angry", label: "Waving" },
-  { id: "scowl", label: "Waving, urgent" },
-  { id: "happy", label: "Celebrating" },
-  { id: "content", label: "Coffee break" },
-  { id: "snooze", label: "Snoozing" },
+  { id: "angry", label: "Alert" },
+  { id: "scowl", label: "Alert, urgent" },
+  { id: "happy", label: "Shipped" },
+  { id: "content", label: "Standby" },
+  { id: "snooze", label: "Powered down" },
   { id: "urge", label: "Urge / Wake up" },
 ];
 
@@ -207,11 +93,14 @@ export function duck(status, height, waited = 0) {
 export function duckMood(m, height, { still = false, species = "crab", pace = 1 } = {}) {
   const fast = (ms) => Math.round(ms / Math.max(1, Math.min(2, pace)));
   const sp = SPECIES[species] ?? SPECIES.crab;
-  const BODY = sp.body, SHADE = sp.shade, EYE = sp.eye, BADGE = sp.badge;
+  const A = sp.accent, A2 = sp.accent2, EYE = sp.eye;
   const s = height / HEIGHT;
   const motion = (el, prop, policy) => (still ? el : el.loop(prop, policy));
   const px = (v) => v * s;
   const rect = (x, y, w, h, color) => div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).bg(color);
+  // A frame of four strips, `t` units thick, so it scales with the figure (a 1px border would vanish when big).
+  const frame = (x, y, w, h, t, c) => [rect(x, y, w, t, c), rect(x, y + h - t, w, t, c), rect(x, y, t, h, c), rect(x + w - t, y, t, h, c)];
+  const layer = (children) => div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(children);
 
   const typing = m === "stab";
   const waving = m === "angry" || m === "scowl";
@@ -220,201 +109,125 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
   const rest = m === "content" || m === "snooze" || m === "urge";
   const snoozing = m === "snooze";
   const urging = m === "urge";
+  const core = typing ? A : waving ? RED : cheer ? GREEN : urging ? AMBER : snoozing ? SLATE : A + "66";
 
-  // Eyes: open slots; arches when cheering; closed lines on a break.
-  const arch = (x, y) => [rect(x, y + 5, 10, 15, EYE), rect(x + 25, y + 5, 10, 15, EYE), rect(x + 5, y, 25, 10, EYE)];
-  const eyes = cheer
-    ? [...arch(48, 52), ...arch(157, 52)]
-    : urging
-      ? [rect(52, 38, 26, 34, EYE), rect(152, 38, 26, 34, EYE), rect(56, 42, 10, 12, "#ffffff"), rect(156, 42, 10, 12, "#ffffff"), rect(194, 28, 10, 14, "#89dceb"), rect(196, 22, 6, 6, "#89dceb")]
-      : rest
-        ? [rect(52, 66, 36, 8, EYE), rect(152, 66, 36, 8, EYE)]
-        : sp.bot
-          ? [rect(64, 48, 12, 12, EYE), rect(76, 60, 12, 12, EYE), rect(88, 72, 12, 12, EYE), rect(76, 84, 12, 12, EYE), rect(64, 96, 12, 12, EYE), motion(rect(120, 90, 38, 10, EYE), "opacity", { from: 0.15, to: 1, period: 600, easing: "linear" })]
-          : [rect(55, 42, 20, 30, EYE), rect(164, 42, 20, 30, EYE)];
+  // The visor's glyph: each program's own eyes, closed lines on standby, chevrons when shipped, wide when urged.
+  const chevron = (cx, y, c) => [rect(cx - 16, y + 8, 9, 9, c), rect(cx - 7, y, 14, 9, c), rect(cx + 7, y + 8, 9, 9, c)];
+  let eyes;
+  if (cheer) eyes = [...chevron(94, 58, GREEN), ...chevron(156, 58, GREEN)];
+  else if (urging) eyes = [rect(76, 50, 34, 36, AMBER), rect(140, 50, 34, 36, AMBER), rect(84, 58, 12, 12, VISOR), rect(148, 58, 12, 12, VISOR)];
+  else if (snoozing) eyes = [rect(80, 70, 30, 4, SLATE), rect(140, 70, 30, 4, SLATE)];
+  else if (rest) eyes = [rect(78, 68, 34, 6, EYE + "99"), rect(138, 68, 34, 6, EYE + "99")];
+  else if (sp.glyph === "pills") eyes = [rect(88, 52, 20, 34, EYE), rect(91, 49, 14, 3, EYE), rect(142, 52, 20, 34, EYE), rect(145, 49, 14, 3, EYE)];
+  else if (sp.glyph === "prompt") eyes = [rect(74, 50, 10, 10, EYE), rect(84, 60, 10, 10, EYE), rect(94, 70, 10, 10, EYE), rect(84, 80, 10, 10, EYE),
+    motion(rect(116, 80, 40, 10, EYE), "opacity", { from: 0.15, to: 1, period: 600, easing: "linear" })];
+  else if (sp.glyph === "round") eyes = [rect(86, 54, 22, 28, EYE), rect(142, 54, 22, 28, EYE), rect(93, 61, 8, 8, VISOR), rect(149, 61, 8, 8, VISOR)];
+  else if (sp.glyph === "arch") eyes = [rect(98, 52, 54, 7, "#FC413D"), rect(90, 59, 70, 7, "#F5A83A"), rect(84, 66, 14, 20, "#9BCB4E"), rect(152, 66, 14, 20, "#9BCB4E"), rect(84, 80, 14, 8, A), rect(152, 80, 14, 8, A)];
+  else eyes = [rect(78, 58, 34, 16, EYE), rect(138, 58, 34, 16, EYE)];
+  if (waving) eyes.push(motion(rect(58, 42, 134, 52, RED + "2a"), "opacity", { from: 0.2, to: 1, period: urgent ? 280 : 560, easing: "linear" }));
 
-  // Antigravity: big glossy eyes with blush on the wide face, .
-  const WH = "#ffffff";
-  const archFace = cheer
-    ? [rect(122, 80, 24, 7, EYE), rect(127, 73, 14, 7, EYE), rect(164, 80, 24, 7, EYE), rect(169, 73, 14, 7, EYE)]
-    : urging
-      ? [rect(122, 62, 26, 34, EYE), rect(162, 62, 26, 34, EYE), rect(126, 66, 10, 10, WH), rect(166, 66, 10, 10, WH), rect(198, 52, 8, 12, "#89dceb")]
-      : rest
-        ? [rect(122, 84, 26, 7, EYE), rect(162, 84, 26, 7, EYE)]
-        : [rect(122, 66, 24, 32, EYE), rect(162, 66, 24, 32, EYE), rect(127, 91, 14, 7, "#2a6fdc"), rect(167, 91, 14, 7, "#2a6fdc"), rect(128, 70, 9, 9, WH), rect(168, 70, 9, 9, WH)];
-  const roundFace = [
-    ...(cheer
-      ? [rect(84, 80, 6, 10, EYE), rect(102, 80, 6, 10, EYE), rect(88, 74, 16, 6, EYE), rect(144, 80, 6, 10, EYE), rect(162, 80, 6, 10, EYE), rect(148, 74, 16, 6, EYE)]
-      : urging
-        ? [rect(84, 64, 22, 30, EYE), rect(144, 64, 22, 30, EYE), rect(88, 68, 8, 8, WH), rect(148, 68, 8, 8, WH), rect(174, 52, 8, 12, "#89dceb")]
-        : rest
-          ? [rect(84, 84, 24, 5, EYE), rect(144, 84, 24, 5, EYE)]
-          : [rect(86, 68, 20, 28, EYE), rect(146, 68, 20, 28, EYE), rect(89, 71, 8, 8, WH), rect(149, 71, 8, 8, WH), rect(99, 87, 4, 4, "#ffffffaa"), rect(159, 87, 4, 4, "#ffffffaa")]),
-    rect(114, 100, 22, 7, "#F5A623"), rect(118, 107, 14, 6, "#E0861C"), rect(62, 102, 18, 8, "#F49AA8"), rect(170, 102, 18, 8, "#F49AA8"),
-  ];
-  // Copilot: the logo's two upright pill eyes, low in the face plate.
-  const pill = (x) => [rect(x + 3, 117, 14, 4, EYE), rect(x, 121, 20, 30, EYE), rect(x + 3, 151, 14, 4, EYE)];
-  const smile = (c) => [rect(c - 12, 132, 7, 12, EYE), rect(c - 7, 125, 14, 8, EYE), rect(c + 5, 132, 7, 12, EYE)];
-  const copilotFace = !sp.copilot ? [] : cheer
-    ? [...smile(99), ...smile(151)]
-    : urging
-      ? [rect(86, 112, 26, 42, EYE), rect(138, 112, 26, 42, EYE), rect(94, 124, 10, 14, sp.plate), rect(146, 124, 10, 14, sp.plate), rect(214, 60, 8, 12, "#89dceb"), rect(216, 54, 4, 6, "#89dceb")]
-      : rest
-        ? [rect(87, 134, 24, 6, EYE), rect(139, 134, 24, 6, EYE)]
-        : [...pill(89), ...pill(141)];
-  const eyes2 = sp.arch
-    ? [...archFace, rect(116, 104, 22, 8, "#ef6a7e"), rect(170, 104, 22, 8, "#ef6a7e")]
-    : sp.round
-      ? roundFace
-      : sp.copilot
-        ? copilotFace
-        : eyes;
-
-  // Claws. Typing: they alternate. Waving: the right one waves up. Cheering: both flap high.
-  const [LX, RX, CW] = sp.arch ? [26, 194, 30] : sp.round ? [16, 208, 26] : [0, 225, 25];
-  let leftClaw = rect(LX, 122, CW, 40, SHADE);
-  let rightClaw = rect(RX, 122, CW, 40, SHADE);
+  // Arms: thin mechanical arms. Typing: they alternate. Alert: the right one waves up. Shipped: both raised.
+  const arm = (x, y, h, up = false) => div().absolute().left(px(x)).top(px(y)).w(px(20)).h(px(h)).bg(SHELL)
+    .child(div().absolute().left(0).top(px(up ? h - 4 : 0)).w(px(20)).h(px(4)).bg(A)).child(div().absolute().left(0).top(0).w(px(4)).h(px(h)).bg(A + "aa"))
+    .child(div().absolute().left(px(16)).top(0).w(px(4)).h(px(h)).bg(A + "aa")).child(div().absolute().left(px(4)).top(px(up ? 4 : h - 10)).w(px(12)).h(px(6)).bg(A2));
+  let leftArm = arm(46, 136, 46);
+  let rightArm = arm(184, 136, 46);
   if (typing) {
-    leftClaw = motion(rect(LX, 122, CW, 40, SHADE), "top", { from: px(122), to: px(110), period: fast(240), easing: "ease-in-out" });
-    rightClaw = motion(rect(RX, 122, CW, 40, SHADE), "top", { from: px(110), to: px(122), period: fast(240), easing: "ease-in-out" });
+    leftArm = motion(arm(46, 136, 46), "top", { from: px(136), to: px(126), period: fast(240), easing: "ease-in-out" });
+    rightArm = motion(arm(184, 136, 46), "top", { from: px(126), to: px(136), period: fast(240), easing: "ease-in-out" });
   } else if (waving) {
-    rightClaw = motion(rect(RX, 55, CW, 85, SHADE), "top", { from: px(48), to: px(66), period: urgent ? 260 : 480, easing: "ease-in-out" });
+    rightArm = motion(arm(226, 30, 104, true), "top", { from: px(22), to: px(40), period: urgent ? 260 : 480, easing: "ease-in-out" });
   } else if (cheer) {
-    leftClaw = motion(rect(LX, 60, CW, 80, SHADE), "top", { from: px(50), to: px(70), period: 300, easing: "ease-in-out" });
-    rightClaw = motion(rect(RX, 60, CW, 80, SHADE), "top", { from: px(70), to: px(50), period: 300, easing: "ease-in-out" });
+    leftArm = motion(arm(4, 30, 104, true), "top", { from: px(22), to: px(40), period: 300, easing: "ease-in-out" });
+    rightArm = motion(arm(226, 30, 104, true), "top", { from: px(40), to: px(22), period: 300, easing: "ease-in-out" });
   } else if (urging) {
-    leftClaw = motion(rect(LX, 120, CW, 40, SHADE), "top", { from: px(120), to: px(112), period: 180, easing: "ease-in-out" });
-    rightClaw = motion(rect(RX, 112, CW, 40, SHADE), "top", { from: px(112), to: px(120), period: 180, easing: "ease-in-out" });
+    leftArm = motion(arm(46, 134, 46), "top", { from: px(134), to: px(126), period: 180, easing: "ease-in-out" });
+    rightArm = motion(arm(184, 126, 46), "top", { from: px(126), to: px(134), period: 180, easing: "ease-in-out" });
   }
 
-  // Desk props in the room on the left.
+  // The holograms: in front (the terminal) or in the room on the left.
   let props = null;
   if (typing) {
-    // Sitting behind a MacBook: we see the silver lid with its glowing apple, the screen's light on the face.
-    // Copilot's eyes sit low in its face, so it gets a lower lid and peeks over it.
-    const SILVER = "#c9ced6", EDGE = "#a7adb8", DECK = "#aeb4c0";
-    const lidTop = sp.copilot ? 158 : 100, lidH = 188 - lidTop;
-    const glow = motion(rect(40, sp.copilot ? 99 : 56, 170, 44, "#8fd0ff"), "opacity", { from: 0.06, to: 0.2, period: fast(900), easing: "ease-in-out" });
-    // The lid shows the maker's logo: the white apple, or for Antigravity its rainbow arch.
-    const lid = sp.arch
-      ? div().absolute().left(0).top(0).w(1).h(1)
-        .child(rect(120, 130, 12, 4, "#FC413D")).child(rect(116, 134, 20, 4, "#F5A83A")).child(rect(112, 138, 28, 4, "#9BCB4E"))
-        .child(rect(110, 142, 10, 12, "#3186FF")).child(rect(132, 142, 10, 12, "#3186FF")).child(rect(114, 142, 24, 4, "#3186FF"))
-      : sp.copilot
-        ? div().absolute().left(0).top(0).w(1).h(1)
-          .child(rect(124, 163, 4, 3, "#ffffff")).child(rect(118, 166, 16, 3, "#ffffff")).child(rect(116, 169, 20, 9, "#ffffff"))
-          .child(rect(118, 178, 16, 4, "#ffffff")).child(rect(132, 169, 4, 4, SILVER))
-        : div().absolute().left(0).top(0).w(1).h(1)
-          .child(rect(126, 128, 6, 4, "#ffffff")).child(rect(114, 134, 24, 4, "#ffffff")).child(rect(110, 138, 32, 12, "#ffffff"))
-          .child(rect(114, 150, 24, 6, "#ffffff")).child(rect(138, 138, 6, 6, SILVER));
-    const apple = motion(lid, "opacity", { from: 0.55, to: 1, period: 1400, easing: "ease-in-out" });
-    props = div().absolute().left(0).top(0).w(px(1)).h(px(1))
-      .child(glow)
-      .child(rect(36, lidTop, 178, lidH, SILVER)).child(rect(36, lidTop, 178, 4, "#e6e9ee")).child(rect(36, 184, 178, 4, EDGE))
-      .child(rect(36, lidTop + 4, 4, lidH - 8, "#d9dde3")).child(rect(210, lidTop + 4, 4, lidH - 8, EDGE))
-      .child(apple)
-      .child(rect(22, 188, 206, 10, DECK)).child(rect(22, 198, 206, 4, "#8d93a0"));
+    // A holo terminal floating in front of the torso: code streaming up, a lit keyboard edge, its light on the visor.
+    const code = [A2, "#ffffff", A, A2, "#ffffff", A].map((c, i) => rect(46 + (i % 3) * 10, 156 + i * 7, 60 + ((i * 37) % 90), 3, c + "bb"));
+    props = layer([
+      motion(rect(58, 42, 134, 52, A + "22"), "opacity", { from: 0.2, to: 0.7, period: fast(900), easing: "ease-in-out" }),
+      rect(30, 148, 190, 46, "#02101acc"), ...frame(30, 148, 190, 46, 3, A + "cc"),
+      div().absolute().left(px(36)).top(px(152)).w(px(178)).h(px(38)).overflow_hidden()
+        .child(motion(layer(code).left(px(-36)).top(px(-152)), "top", { from: px(-148), to: px(-160), period: fast(900), easing: "linear" })),
+      rect(22, 196, 206, 5, A), rect(22, 201, 206, 3, A + "44"),
+    ]);
   } else if (waving) {
-    const bar = (x) => [rect(x, 6, 16, 52, AMBER), rect(x, 66, 16, 16, AMBER)];
-    const mark = div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(urgent ? [...bar(-84), ...bar(-58)] : bar(-70));
-    props = motion(mark, "opacity", { from: 0.25, to: 1, period: urgent ? 280 : 560, easing: "linear" });
+    // A red alert hologram: a frame with a "!" blinking, two of them when it has waited long.
+    const alert = (x) => [...frame(x, 4, 44, 84, 4, RED), rect(x + 16, 16, 12, 40, RED), rect(x + 16, 64, 12, 12, RED)];
+    props = motion(layer(urgent ? [...alert(-104), ...alert(-54)] : alert(-80)), "opacity", { from: 0.25, to: 1, period: urgent ? 280 : 560, easing: "linear" });
   } else if (cheer) {
-    const star = (x, y) => [rect(x, y + 12, 36, 12, AMBER), rect(x + 12, y, 12, 36, AMBER)];
-    const sparks = div().absolute().left(0).top(0).w(px(1)).h(px(1)).children([...star(-80, 20), ...star(-46, 78)]);
-    props = motion(sparks, "opacity", { from: 0.2, to: 1, period: 420, easing: "ease-in-out" });
+    // A green check hologram with sparks around it.
+    const check = [rect(-96, 66, 14, 14, GREEN), rect(-84, 78, 14, 14, GREEN), rect(-72, 66, 14, 14, GREEN), rect(-60, 54, 14, 14, GREEN), rect(-48, 42, 14, 14, GREEN)];
+    const sparks = [rect(-104, 28, 8, 8, CYAN), rect(-30, 92, 8, 8, CYAN), rect(-70, 16, 6, 6, "#a5f3fc")];
+    props = layer([...frame(-110, 20, 92, 92, 4, GREEN + "88"), ...check, motion(layer(sparks), "opacity", { from: 0.1, to: 1, period: 420, easing: "ease-in-out" })]);
   } else if (rest) {
     if (urging) {
-      const ALARM = "#fab387", DARK = "#181825", BELL = "#f9e2af", LEG = "#b5593b";
-      const clockBody = [
-        rect(-84, 120, 52, 48, ALARM),
-        rect(-78, 114, 40, 60, ALARM),
-        rect(-76, 122, 36, 44, DARK),
-        rect(-60, 132, 4, 16, BELL),
-        rect(-56, 140, 12, 4, BELL),
-        rect(-60, 140, 4, 4, "#ff5370"),
-        rect(-86, 102, 18, 10, BELL),
-        rect(-82, 96, 10, 6, ALARM),
-        rect(-38, 102, 18, 10, BELL),
-        rect(-34, 96, 10, 6, ALARM),
-        rect(-62, 100, 12, 8, "#cdd6f4"),
-        rect(-82, 172, 8, 14, LEG),
-        rect(-34, 172, 8, 14, LEG),
-      ];
-      const soundWaves = [
-        rect(-94, 124, 4, 14, BELL),
-        rect(-102, 118, 4, 26, ALARM),
-        rect(-16, 124, 4, 14, BELL),
-        rect(-8, 118, 4, 26, ALARM),
-      ];
-      const clockEl = motion(div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(clockBody), "left", { from: px(-3), to: px(3), period: 100, easing: "linear" });
-      const wavesEl = motion(div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(soundWaves), "opacity", { from: 0.2, to: 1, period: 200, easing: "linear" });
-      props = div().absolute().left(0).top(0).w(px(1)).h(px(1)).child(clockEl).child(wavesEl);
-    } else if (snoozing) {
-      const z = (x, y, w, col) => [
-        rect(x, y, w, Math.max(2, Math.round(w * 0.22)), col),
-        rect(x + Math.round(w * 0.52), y + Math.round(w * 0.22), Math.max(2, Math.round(w * 0.26)), Math.max(2, Math.round(w * 0.26)), col),
-        rect(x + Math.round(w * 0.24), y + Math.round(w * 0.48), Math.max(2, Math.round(w * 0.26)), Math.max(2, Math.round(w * 0.26)), col),
-        rect(x, y + Math.round(w * 0.74), w, Math.max(2, Math.round(w * 0.22)), col),
-      ];
-      const zzz = motion(
-        div().absolute().left(0).top(0).w(px(1)).h(px(1)).children([
-          ...z(-72, 84, 16, "#b4befe"),
-          ...z(-52, 54, 22, "#cdd6f4"),
-          ...z(-28, 20, 28, "#89b4fa"),
-        ]),
-        "top", { from: px(0), to: px(-16), period: 1800, easing: "ease-out" }
-      );
-      props = div().absolute().left(0).top(0).w(px(1)).h(px(1))
-        .child(zzz)
-        .child(rect(-86, 132, 56, 54, MUG))
-        .child(rect(-30, 142, 16, 28, MUG))
-        .child(rect(-76, 142, 36, 8, "#3c3836"));
+      // An amber warning sign shaking, with sound bars on both sides.
+      const sign = [rect(-64, 96, 12, 10, AMBER), rect(-72, 106, 28, 12, AMBER), rect(-80, 118, 44, 12, AMBER), rect(-88, 130, 60, 12, AMBER), rect(-96, 142, 76, 14, AMBER),
+        rect(-62, 112, 8, 18, VISOR), rect(-62, 134, 8, 6, VISOR)];
+      const waves = [rect(-108, 112, 4, 30, AMBER), rect(-116, 104, 4, 46, AMBER + "88"), rect(-12, 112, 4, 30, AMBER), rect(-4, 104, 4, 46, AMBER + "88")];
+      props = layer([
+        motion(layer(sign), "left", { from: px(-3), to: px(3), period: 100, easing: "linear" }),
+        motion(layer(waves), "opacity", { from: 0.2, to: 1, period: 200, easing: "linear" }),
+      ]);
     } else {
-      const steam = motion(div().absolute().left(0).top(0).w(px(1)).h(px(1))
-        .child(rect(-76, 96, 8, 28, STEAM)).child(rect(-56, 84, 8, 36, STEAM)), "opacity", { from: 0.1, to: 0.8, period: 1500, easing: "ease-in-out" });
-      props = div().absolute().left(0).top(0).w(px(1)).h(px(1))
-        .child(steam)
-        .child(rect(-86, 132, 56, 54, MUG))
-        .child(rect(-30, 142, 16, 28, MUG))
-        .child(rect(-76, 142, 36, 8, "#6B3F2A"));
+      // A power cell on the floor: recharging on standby (cells lighting up one by one), nearly empty when powered down.
+      const cells = [0, 1, 2, 3].map((i) => {
+        const c = rect(-84, 170 - i * 16, 38, 12, snoozing ? (i === 0 ? SLATE : SLATE + "33") : A);
+        return snoozing ? c : motion(c, "opacity", { from: 0.12, to: 1, period: 1300 + i * 350, easing: "ease-in-out" });
+      });
+      const kids = [...frame(-90, 112, 50, 76, 4, snoozing ? SLATE : A + "aa"), rect(-74, 104, 18, 8, snoozing ? SLATE : A + "aa"), ...cells];
+      if (snoozing) {
+        const z = (x, y, w, col) => [rect(x, y, w, Math.max(2, Math.round(w * 0.2)), col), rect(x + Math.round(w * 0.52), y + Math.round(w * 0.22), Math.max(2, Math.round(w * 0.24)), Math.max(2, Math.round(w * 0.24)), col),
+          rect(x + Math.round(w * 0.24), y + Math.round(w * 0.48), Math.max(2, Math.round(w * 0.24)), Math.max(2, Math.round(w * 0.24)), col), rect(x, y + Math.round(w * 0.76), w, Math.max(2, Math.round(w * 0.2)), col)];
+        kids.push(motion(layer([...z(-72, 70, 16, "#a5f3fc"), ...z(-50, 40, 22, CYAN), ...z(-24, 8, 28, "#67e8f9")]), "top", { from: px(0), to: px(-16), period: 1800, easing: "ease-out" }));
+      }
+      props = layer(kids);
     }
   }
 
-  // The body group: everything but the legs. It bobs, or hops when cheering.
+  // The body group: everything but the hover pad. It bobs, or hops when shipped.
   let group = div().absolute().left(px(ROOM)).top(0).w(px(250)).h(px(207))
-    .when(sp.arms !== false, (el) => el.child(leftClaw).child(rightClaw))
-    .when(!sp.bot && !sp.arch && !sp.round && !sp.copilot, (el) => el.child(rect(25, 0, 200, 200, BODY)))
-    .when(Boolean(sp.arch), (el) => el.children(ARCH.map(([x, y, w, h, c]) => rect(x, y, w, h, c))))
-    .when(Boolean(sp.round), (el) => el.children(PENGUIN.map(([x, y, w, h, c]) => rect(x, y, w, h, c))))
-    .when(Boolean(sp.bot), (el) => el
-      .child(rect(25, 24, 200, 104, BODY)).child(rect(55, 2, 56, 30, BODY)).child(rect(122, 0, 64, 34, BODY)).child(rect(176, 12, 40, 24, BODY))
-      .child(rect(25, 128, 200, 72, BODY)).child(rect(40, 30, 34, 10, "#8E9CFF"))
-      .child(rect(46, 36, 158, 78, sp.screen))
-      .child(rect(96, 142, 58, 40, sp.screen))
-      .child(rect(104, 150, 8, 8, sp.glyph)).child(rect(112, 158, 8, 8, sp.glyph)).child(rect(104, 166, 8, 8, sp.glyph)).child(rect(126, 164, 20, 6, sp.glyph)))
-    .when(Boolean(sp.ears), (el) => el.child(rect(25, 0, 42, 38, SHADE)).child(rect(183, 0, 42, 38, SHADE)))
-    .when(Boolean(sp.patch), (el) => el.child(rect(40, 32, 56, 60, sp.patch)).child(rect(146, 32, 56, 60, sp.patch)))
-    .when(Boolean(sp.face), (el) => el.child(rect(64, 22, 112, 88, sp.face)).child(rect(14, 40, 26, 18, sp.face)).child(rect(200, 40, 26, 18, sp.face)))
-    .when(Boolean(sp.wings), (el) => el.children(heraldHelmet(rect, motion, px, { cheer, typing, urging, fast })))
-    .when(Boolean(sp.copilot), (el) => el.children(copilotHead(sp).map(([x, y, w, h, c]) => rect(x, y, w, h, c))))
-    .children(eyes2)
-    // company badge on a lanyard, hanging at the right side of the chest
-    .when(!sp.bot && !sp.arch && !sp.round && !sp.copilot, (el) => el.child(rect(181, 82, 6, 38, BADGE_TOP)).child(rect(163, 120, 42, 56, BADGE)).child(rect(163, 120, 42, 12, BADGE_TOP)).child(rect(174, 140, 20, 16, SHADE)).child(rect(170, 162, 28, 6, SHADE)))
+    // antenna with a blinking tip, the crest and the ear nodes
+    .child(rect(122, -18, 6, 22, A + "aa"))
+    .child(snoozing ? rect(117, -26, 16, 10, SLATE) : motion(rect(117, -26, 16, 10, A2), "opacity", { from: 0.3, to: 1, period: waving ? 300 : 1400, easing: "ease-in-out" }))
+    .child(rect(92, 2, 66, 8, A2))
+    .child(rect(28, 46, 14, 46, A)).child(rect(208, 46, 14, 46, A))
+    .child(rect(32, 56, 6, 26, A2)).child(rect(212, 56, 6, 26, A2))
+    .when(Boolean(sp.wings), (el) => el.children([[14, 30, 18, 10], [4, 20, 16, 10], [218, 30, 18, 10], [230, 20, 16, 10]].map(([x, y, w, h]) => rect(x, y, w, h, A))))
+    // the helmet: dark armour in a frame of the program's colour, a visor with its glyph, a grille under it
+    .child(rect(40, 8, 170, 120, SHELL)).children(frame(40, 8, 170, 120, 7, A))
+    .child(rect(56, 38, 138, 58, VISOR)).children(frame(56, 38, 138, 58, 3, A + "88"))
+    .children(eyes)
+    .when(typing && !still, (el) => el.child(div().absolute().left(px(58)).top(px(40)).w(px(134)).h(px(54)).overflow_hidden()
+      .child(motion(rect(0, 0, 10, 54, A + "55"), "left", { from: px(0), to: px(124), period: fast(1100), easing: "linear" }))))
+    .children([0, 1, 2].map((i) => rect(100, 104 + i * 7, 50, 3, A + "77")))
+    // neck and torso with its status core
+    .child(rect(110, 128, 30, 6, A + "88"))
+    .child(rect(74, 134, 102, 66, SHELL)).children(frame(74, 134, 102, 66, 5, A + "cc"))
+    .child(snoozing || still ? rect(112, 152, 26, 26, core) : motion(rect(112, 152, 26, 26, core), "opacity", { from: 0.35, to: 1, period: typing ? fast(700) : waving ? 400 : 1600, easing: "ease-in-out" }))
+    .children(frame(106, 146, 38, 38, 3, core.slice(0, 7) + "88"))
+    .when(sp.arms !== false, (el) => el.child(leftArm).child(rightArm))
     .when(Boolean(props), (el) => el.child(props));
   group = cheer
     ? motion(group, "top", { from: 0, to: px(-18), period: 300, easing: "ease-in-out" })
     : urging
       ? motion(group, "top", { from: 0, to: px(3), period: 160, easing: "linear" })
       : snoozing
-        ? motion(group, "top", { from: 0, to: px(8), period: 1800, easing: "ease-in-out" })
+        ? motion(group, "top", { from: 0, to: px(6), period: 1800, easing: "ease-in-out" })
         : motion(group, "top", { from: 0, to: px(typing ? 3 : 7), ...(typing ? { period: fast(480), easing: "ease-in-out" } : BOB) });
 
-  // Four little legs.
-  let legs = sp.round
-    ? PENGUIN_FEET.map(([x, y, w, h, c], i) => (cheer ? motion(rect(ROOM + x, y, w, h, c), "top", { from: px(i % 2 ? y - 8 : y), to: px(i % 2 ? y : y - 8), period: 600, easing: "ease-in-out" }) : rect(ROOM + x, y, w, h, c)))
-    : (sp.legs ?? [45, 90, 145, 190]).map((x) => rect(ROOM + x, 200, sp.legW ?? 22, 40, SHADE));
-  if (cheer && !sp.round) legs = legs.map((l, i) => motion(l, "top", { from: px(i % 2 ? 194 : 200), to: px(i % 2 ? 200 : 194), period: 600, easing: "ease-in-out" }));
-  const whole = div().absolute().left(0).top(0).w(px(WIDTH)).h(px(HEIGHT)).children(legs).child(group);
+  // The hover pad under the unit: a lit line with a soft glow, pulsing gently (dark when powered down).
+  const padC = snoozing ? SLATE : A;
+  const pad = [rect(ROOM + 70, 214, 110, 5, padC), rect(ROOM + 56, 219, 138, 8, padC + "33"), rect(ROOM + 84, 227, 82, 4, padC + "18")];
+  const base = snoozing || still ? layer(pad) : motion(layer(pad), "opacity", { from: 0.45, to: 1, period: 1400, easing: "ease-in-out" });
+  const whole = div().absolute().left(0).top(0).w(px(WIDTH)).h(px(HEIGHT)).child(base).child(group);
 
   return div().relative().flex_none().w(px(WIDTH)).h(px(HEIGHT)).child(whole);
 }
