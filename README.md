@@ -15,9 +15,9 @@
 > theme (cyan accent), flat 1px panels instead of notched pixel frames, thin line icons and a hexagon logo, an ops
 > wall (space data bars on two displays, a ring clock, a server rack and terminal, a coolant core, a throughput tower
 > that grows with work shipped) over a glowing perspective grid floor, and lit workstation consoles instead of wooden
-> desks and chairs. The agents are tech units (an armoured helmet with a glowing visor, an antenna, a status core and
-> a hover pad) in each program's colour and visor glyph: Claude coral, Copilot's mint pill eyes, Codex's `>_`,
-> Antigravity's arch, Hermes in gold. Moods show as holograms: a terminal, a red alert, a green check, a power cell.
+> desks and chairs. The agents stay pets (Claude's crab, Codex's robot, OpenCode's penguin, the Antigravity arch,
+> Hermes, Copilot) with a tech finish: a dark visor with glowing eyes, shading and panel seams, an antenna, an ID chip
+> whose light shows the mood, metal boots, a graphite laptop, and holograms for needs you, shipped and the wake-up alarm.
 > Install it like `main`: copy `layouts/`, `themes/` and `mods/company-*` into `~/.config/herdr-app/`.
 
 <p align="center">
