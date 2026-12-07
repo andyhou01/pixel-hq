@@ -14,7 +14,35 @@
 //   idle     ("content") – coffee break, eyes closed, steam rising
 // Everyone wears an ID chip.
 
-import { div } from "gpui-kit";
+import { div, PathBuilder, Background } from "gpui-kit";
+
+// Native paths for the glossy finish, built once: a rectangle with its corners cut by `cut` of the shorter side (0: square),
+// the visor's reflection (a slanted band) and a projector's beam (wide at the top, narrow at the bottom).
+const PATHS = new Map();
+function cutRect(cut, aspect) {
+  const key = `${cut}|${aspect.toFixed(2)}`;
+  if (!PATHS.has(key)) {
+    const cx = +(cut * Math.min(1, 1 / aspect) * 100).toFixed(2), cy = +(cut * Math.min(1, aspect) * 100).toFixed(2);
+    PATHS.set(key, cut
+      ? PathBuilder.fill().add_polygon([[`${cx}%`, "0%"], [`${100 - cx}%`, "0%"], ["100%", `${cy}%`], ["100%", `${100 - cy}%`], [`${100 - cx}%`, "100%"], [`${cx}%`, "100%"], ["0%", `${100 - cy}%`], ["0%", `${cy}%`]], true).build()
+      : PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("100%", "100%").line_to("0%", "100%").close().build());
+  }
+  return PATHS.get(key);
+}
+let GLOSS = null, BEAM = null;
+const gloss = () => (GLOSS ??= PathBuilder.fill().add_polygon([["26%", "0%"], ["50%", "0%"], ["30%", "100%"], ["6%", "100%"]], true).build());
+const beam = () => (BEAM ??= PathBuilder.fill().add_polygon([["0%", "0%"], ["100%", "0%"], ["64%", "100%"], ["36%", "100%"]], true).build());
+// Gradients and fills are native objects that can be reused: each is made once (making one is a host call, the slow part).
+const FILLS = new Map();
+const grad = (angle, a, b) => {
+  const k = `${angle}|${a}|${b}`;
+  if (!FILLS.has(k)) FILLS.set(k, Background.linear_gradient(angle, a, b));
+  return FILLS.get(k);
+};
+const solid = (c) => {
+  if (!FILLS.has(c)) FILLS.set(c, Background.solid(c));
+  return FILLS.get(c);
+};
 
 const BODY = "#D97757";   // Claude orange
 const SHADE = "#B5593B";  // claws and legs
@@ -217,6 +245,31 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
   const motion = (el, prop, policy) => (still ? el : el.loop(prop, policy));
   const px = (v) => v * s;
   const rect = (x, y, w, h, color) => div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).bg(color);
+  // The finer finish (halos, reflections, rim lights, beams, scanlines) only where it can be seen: desks, not interns or list rows.
+  // It also keeps a busy floor's render under Herdr's time limit.
+  const fancy = height >= 30;
+  // A path filled with a colour or a gradient, in a box at (x, y); `shape` is the cut-corner rectangle.
+  const paint = (x, y, w, h, path, bg) => div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h))
+    .child(window.paint_path(path, bg).absolute().left(0).top(0).size_full());
+  // Small figures get plain blocks in `flat` (or nothing) instead: the gradient can't be seen there, and each path costs.
+  const shape = (x, y, w, h, bg, cut = 0, flat = null) => (fancy ? paint(x, y, w, h, cutRect(cut, w / h), bg) : flat ? rect(x, y, w, h, flat) : div().absolute());
+  // Claws and legs: lit on the left, dark on the right, corners cut, a faint highlight.
+  const limb = (x, y, w, h) => shape(x, y, w, h, grad(90, mixRgb(SHADE, "#ffffff", 0.28), mixRgb(SHADE, "#000000", 0.35)), 0.22, SHADE)
+    .when(fancy, (el) => el.child(div().absolute().left(px(w * 0.22)).top(px(5)).w(px(Math.max(2, w * 0.18))).h(px(h - 14)).bg("#ffffff26")));
+  // Glowing eyes: a soft halo and a brighter ring behind each one.
+  const glowy = fancy && Boolean(sp.visor || sp.bot || sp.copilot);
+  const er = (x, y, w, h, c) => (glowy && c === EYE
+    ? div().absolute().left(0).top(0).w(px(1)).h(px(1)).child(rect(x - 7, y - 7, w + 14, h + 14, c + "24")).child(rect(x - 3, y - 3, w + 6, h + 6, c + "4d")).child(rect(x, y, w, h, c))
+    : rect(x, y, w, h, c));
+  // A hologram: its content over a faint fill with scanlines and a halo, and a beam from a small emitter on the floor.
+  const holo = (x, y, w, h, c, kids) => !fancy ? div().absolute().left(0).top(0).w(px(1)).h(px(1)).child(rect(x, y, w, h, c + "1c")).children(kids) : div().absolute().left(0).top(0).w(px(1)).h(px(1))
+    .child(paint(x + w * 0.12, y + h, w * 0.76, Math.max(4, 194 - y - h), beam(), grad(0, c + "44", c + "0c")))
+    .child(rect(x + w / 2 - 12, 194, 24, 4, c)).child(rect(x + w / 2 - 20, 198, 40, 3, c + "55"))
+    .child(rect(x - 6, y - 6, w + 12, h + 12, c + "12")).child(rect(x, y, w, h, c + "1c"))
+    .children(kids)
+    .children(Array.from({ length: Math.floor(h / 8) }, (_, i) => rect(x, y + 5 + i * 8, w, 2, "#0000004d")));
+  const aura = sp.glow ?? (sp.copilot ? sp.eye : CYAN);
+  const shine = (x, y, w, h, a = "#ffffff1f") => (fancy ? [paint(x, y, w, h, gloss(), solid(a))] : []);
 
   const typing = m === "stab";
   const waving = m === "angry" || m === "scowl";
@@ -227,16 +280,16 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
   const urging = m === "urge";
 
   // Eyes: open slots; arches when cheering; closed lines on a break.
-  const arch = (x, y) => [rect(x, y + 5, 10, 15, EYE), rect(x + 25, y + 5, 10, 15, EYE), rect(x + 5, y, 25, 10, EYE)];
+  const arch = (x, y) => [er(x, y + 5, 10, 15, EYE), er(x + 25, y + 5, 10, 15, EYE), er(x + 5, y, 25, 10, EYE)];
   const eyes = cheer
     ? [...arch(48, 52), ...arch(157, 52)]
     : urging
-      ? [rect(52, 38, 26, 34, EYE), rect(152, 38, 26, 34, EYE), rect(56, 42, 10, 12, sp.visor ? VISOR : "#ffffff"), rect(156, 42, 10, 12, sp.visor ? VISOR : "#ffffff"), rect(194, 28, 10, 14, "#89dceb"), rect(196, 22, 6, 6, "#89dceb")]
+      ? [er(52, 38, 26, 34, EYE), er(152, 38, 26, 34, EYE), er(56, 42, 10, 12, sp.visor ? VISOR : "#ffffff"), er(156, 42, 10, 12, sp.visor ? VISOR : "#ffffff"), er(194, 28, 10, 14, "#89dceb"), er(196, 22, 6, 6, "#89dceb")]
       : rest
-        ? [rect(52, 66, 36, 8, EYE), rect(152, 66, 36, 8, EYE)]
+        ? [er(52, 66, 36, 8, EYE), er(152, 66, 36, 8, EYE)]
         : sp.bot
-          ? [rect(64, 48, 12, 12, EYE), rect(76, 60, 12, 12, EYE), rect(88, 72, 12, 12, EYE), rect(76, 84, 12, 12, EYE), rect(64, 96, 12, 12, EYE), motion(rect(120, 90, 38, 10, EYE), "opacity", { from: 0.15, to: 1, period: 600, easing: "linear" })]
-          : [rect(55, 42, 20, 30, EYE), rect(164, 42, 20, 30, EYE)];
+          ? [er(64, 48, 12, 12, EYE), er(76, 60, 12, 12, EYE), er(88, 72, 12, 12, EYE), er(76, 84, 12, 12, EYE), er(64, 96, 12, 12, EYE), motion(er(120, 90, 38, 10, EYE), "opacity", { from: 0.15, to: 1, period: 600, easing: "linear" })]
+          : [er(55, 42, 20, 30, EYE), er(164, 42, 20, 30, EYE)];
 
   // Antigravity: big glossy eyes with blush on the wide face, .
   const WH = "#ffffff";
@@ -258,14 +311,14 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
     rect(114, 100, 22, 7, "#F5A623"), rect(118, 107, 14, 6, "#E0861C"), rect(62, 102, 18, 8, "#F49AA8"), rect(170, 102, 18, 8, "#F49AA8"),
   ];
   // Copilot: the logo's two upright pill eyes, low in the face plate.
-  const pill = (x) => [rect(x + 3, 117, 14, 4, EYE), rect(x, 121, 20, 30, EYE), rect(x + 3, 151, 14, 4, EYE)];
-  const smile = (c) => [rect(c - 12, 132, 7, 12, EYE), rect(c - 7, 125, 14, 8, EYE), rect(c + 5, 132, 7, 12, EYE)];
+  const pill = (x) => [er(x + 3, 117, 14, 4, EYE), er(x, 121, 20, 30, EYE), er(x + 3, 151, 14, 4, EYE)];
+  const smile = (c) => [er(c - 12, 132, 7, 12, EYE), er(c - 7, 125, 14, 8, EYE), er(c + 5, 132, 7, 12, EYE)];
   const copilotFace = !sp.copilot ? [] : cheer
     ? [...smile(99), ...smile(151)]
     : urging
-      ? [rect(86, 112, 26, 42, EYE), rect(138, 112, 26, 42, EYE), rect(94, 124, 10, 14, sp.plate), rect(146, 124, 10, 14, sp.plate), rect(214, 60, 8, 12, "#89dceb"), rect(216, 54, 4, 6, "#89dceb")]
+      ? [er(86, 112, 26, 42, EYE), er(138, 112, 26, 42, EYE), er(94, 124, 10, 14, sp.plate), er(146, 124, 10, 14, sp.plate), er(214, 60, 8, 12, "#89dceb"), er(216, 54, 4, 6, "#89dceb")]
       : rest
-        ? [rect(87, 134, 24, 6, EYE), rect(139, 134, 24, 6, EYE)]
+        ? [er(87, 134, 24, 6, EYE), er(139, 134, 24, 6, EYE)]
         : [...pill(89), ...pill(141)];
   const eyes2 = sp.arch
     ? [...archFace, rect(116, 104, 22, 8, "#ef6a7e"), rect(170, 104, 22, 8, "#ef6a7e")]
@@ -277,19 +330,19 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
 
   // Claws. Typing: they alternate. Waving: the right one waves up. Cheering: both flap high.
   const [LX, RX, CW] = sp.arch ? [26, 194, 30] : sp.round ? [16, 208, 26] : [0, 225, 25];
-  let leftClaw = rect(LX, 122, CW, 40, SHADE);
-  let rightClaw = rect(RX, 122, CW, 40, SHADE);
+  let leftClaw = limb(LX, 122, CW, 40, SHADE);
+  let rightClaw = limb(RX, 122, CW, 40, SHADE);
   if (typing) {
-    leftClaw = motion(rect(LX, 122, CW, 40, SHADE), "top", { from: px(122), to: px(110), period: fast(240), easing: "ease-in-out" });
-    rightClaw = motion(rect(RX, 122, CW, 40, SHADE), "top", { from: px(110), to: px(122), period: fast(240), easing: "ease-in-out" });
+    leftClaw = motion(limb(LX, 122, CW, 40, SHADE), "top", { from: px(122), to: px(110), period: fast(240), easing: "ease-in-out" });
+    rightClaw = motion(limb(RX, 122, CW, 40, SHADE), "top", { from: px(110), to: px(122), period: fast(240), easing: "ease-in-out" });
   } else if (waving) {
-    rightClaw = motion(rect(RX, 55, CW, 85, SHADE), "top", { from: px(48), to: px(66), period: urgent ? 260 : 480, easing: "ease-in-out" });
+    rightClaw = motion(limb(RX, 55, CW, 85, SHADE), "top", { from: px(48), to: px(66), period: urgent ? 260 : 480, easing: "ease-in-out" });
   } else if (cheer) {
-    leftClaw = motion(rect(LX, 60, CW, 80, SHADE), "top", { from: px(50), to: px(70), period: 300, easing: "ease-in-out" });
-    rightClaw = motion(rect(RX, 60, CW, 80, SHADE), "top", { from: px(70), to: px(50), period: 300, easing: "ease-in-out" });
+    leftClaw = motion(limb(LX, 60, CW, 80, SHADE), "top", { from: px(50), to: px(70), period: 300, easing: "ease-in-out" });
+    rightClaw = motion(limb(RX, 60, CW, 80, SHADE), "top", { from: px(70), to: px(50), period: 300, easing: "ease-in-out" });
   } else if (urging) {
-    leftClaw = motion(rect(LX, 120, CW, 40, SHADE), "top", { from: px(120), to: px(112), period: 180, easing: "ease-in-out" });
-    rightClaw = motion(rect(RX, 112, CW, 40, SHADE), "top", { from: px(112), to: px(120), period: 180, easing: "ease-in-out" });
+    leftClaw = motion(limb(LX, 120, CW, 40, SHADE), "top", { from: px(120), to: px(112), period: 180, easing: "ease-in-out" });
+    rightClaw = motion(limb(RX, 112, CW, 40, SHADE), "top", { from: px(112), to: px(120), period: 180, easing: "ease-in-out" });
   }
 
   // Desk props in the room on the left.
@@ -315,20 +368,21 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
     const apple = motion(lid, "opacity", { from: 0.55, to: 1, period: 1400, easing: "ease-in-out" });
     props = div().absolute().left(0).top(0).w(px(1)).h(px(1))
       .child(glow)
-      .child(rect(36, lidTop, 178, lidH, SILVER)).child(rect(36, lidTop, 178, 4, CYAN)).child(rect(36, 184, 178, 4, EDGE))
+      .child(shape(36, lidTop, 178, lidH, grad(180, "#2f3e53", "#101823"), 0.03, SILVER)).child(rect(40, lidTop, 170, 3, CYAN)).child(rect(36, 184, 178, 4, EDGE))
+      .child(sp.copilot ? rect(108, 156, 36, 30, ICE + "22") : rect(100, 118, 52, 46, ICE + "1c"))
       .child(rect(36, lidTop + 4, 4, lidH - 8, "#34445a")).child(rect(210, lidTop + 4, 4, lidH - 8, EDGE))
       .child(apple)
       .child(rect(22, 188, 206, 10, DECK)).child(rect(22, 188, 206, 2, "#4b5d75")).child(rect(22, 198, 206, 4, CYAN + "88"));
   } else if (waving) {
     // a red "!" hologram in a thin frame, two when urgent
-    const bar = (x) => [rect(x - 12, 0, 40, 4, RED), rect(x - 12, 88, 40, 4, RED), rect(x - 12, 0, 4, 92, RED), rect(x + 24, 0, 4, 92, RED),
-      rect(x - 8, 4, 32, 84, RED + "22"), rect(x, 12, 16, 46, RED), rect(x, 66, 16, 14, RED)];
-    const mark = div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(urgent ? [...bar(-96), ...bar(-50)] : bar(-74));
+    const bar = (x) => holo(x - 14, 0, 44, 92, RED, [rect(x - 14, 0, 44, 3, RED), rect(x - 14, 89, 44, 3, RED), rect(x - 14, 0, 3, 92, RED + "aa"), rect(x + 27, 0, 3, 92, RED + "aa"),
+      rect(x, 12, 16, 46, RED), rect(x, 66, 16, 14, RED)]);
+    const mark = div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(urgent ? [bar(-96), bar(-50)] : [bar(-74)]);
     props = motion(mark, "opacity", { from: 0.25, to: 1, period: urgent ? 280 : 560, easing: "linear" });
   } else if (cheer) {
     // a green check hologram, sparks blinking around it
     const check = [rect(-96, 64, 14, 14, GREEN), rect(-84, 76, 14, 14, GREEN), rect(-72, 64, 14, 14, GREEN), rect(-60, 52, 14, 14, GREEN), rect(-48, 40, 14, 14, GREEN)];
-    const box = [rect(-110, 22, 92, 4, GREEN + "99"), rect(-110, 106, 92, 4, GREEN + "99"), rect(-110, 22, 4, 88, GREEN + "99"), rect(-22, 22, 4, 88, GREEN + "99"), rect(-106, 26, 84, 80, GREEN + "1c")];
+    const box = [holo(-110, 22, 92, 88, GREEN, [rect(-110, 22, 92, 3, GREEN), rect(-110, 107, 92, 3, GREEN), rect(-110, 22, 3, 88, GREEN + "99"), rect(-21, 22, 3, 88, GREEN + "99")])];
     const sparks = motion(div().absolute().left(0).top(0).w(px(1)).h(px(1)).children([rect(-118, 8, 10, 10, CYAN), rect(-26, 116, 10, 10, CYAN), rect(-62, 2, 8, 8, ICE)]), "opacity", { from: 0.1, to: 1, period: 420, easing: "ease-in-out" });
     props = div().absolute().left(0).top(0).w(px(1)).h(px(1)).children([...box, ...check]).child(sparks);
   } else if (rest) {
@@ -337,7 +391,7 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
       const sign = [rect(-64, 96, 12, 10, AMB), rect(-72, 106, 28, 12, AMB), rect(-80, 118, 44, 12, AMB), rect(-88, 130, 60, 12, AMB), rect(-96, 142, 76, 14, AMB),
         rect(-62, 112, 8, 18, VISOR), rect(-62, 134, 8, 6, VISOR)];
       const waves = [rect(-108, 112, 4, 30, AMB), rect(-116, 104, 4, 46, AMB + "88"), rect(-12, 112, 4, 30, AMB), rect(-4, 104, 4, 46, AMB + "88")];
-      const signEl = motion(div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(sign), "left", { from: px(-3), to: px(3), period: 100, easing: "linear" });
+      const signEl = motion(holo(-102, 88, 88, 72, AMB, sign), "left", { from: px(-3), to: px(3), period: 100, easing: "linear" });
       const wavesEl = motion(div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(waves), "opacity", { from: 0.2, to: 1, period: 200, easing: "linear" });
       props = div().absolute().left(0).top(0).w(px(1)).h(px(1)).child(signEl).child(wavesEl);
     } else if (snoozing) {
@@ -376,40 +430,55 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
   // The body group: everything but the legs. It bobs, or hops when cheering.
   let group = div().absolute().left(px(ROOM)).top(0).w(px(250)).h(px(207))
     .when(sp.arms !== false, (el) => el.child(leftClaw).child(rightClaw))
-    .when(!sp.bot && !sp.arch && !sp.round && !sp.copilot, (el) => el.child(rect(25, 0, 200, 200, BODY))
-      // shading: a lit top and left edge, a darker base and right edge, a panel seam and three vents
-      .child(rect(25, 0, 200, 6, mixRgb(BODY, "#ffffff", 0.28))).child(rect(25, 6, 6, 194, mixRgb(BODY, "#ffffff", 0.14)))
-      .child(rect(25, 186, 200, 14, SHADE)).child(rect(217, 6, 8, 180, mixRgb(BODY, SHADE, 0.6)))
-      .child(rect(31, 100, 186, 3, SHADE)).child(rect(31, 103, 186, 2, mixRgb(BODY, "#ffffff", 0.18)))
-      .children([0, 1, 2].map((i) => rect(46, 128 + i * 12, 44, 5, SHADE))))
-    .when(Boolean(sp.arch), (el) => el.children(ARCH.map(([x, y, w, h, c]) => rect(x, y, w, h, c))))
-    .when(Boolean(sp.round), (el) => el.children(PENGUIN.map(([x, y, w, h, c]) => rect(x, y, w, h, c))))
+    // a glossy body lit from the top left, corners cut; a bright top edge, a rim light from the monitors on the right,
+    // a panel seam, three vents and two rivets
+    .when(!sp.bot && !sp.arch && !sp.round && !sp.copilot, (el) => el
+      .child(shape(25, 0, 200, 200, grad(135, mixRgb(BODY, "#ffffff", 0.24), mixRgb(BODY, SHADE, 0.8)), 0.09, BODY))
+      .child(rect(43, 0, 164, 3, mixRgb(BODY, "#ffffff", 0.5))).child(rect(25, 20, 3, 160, mixRgb(BODY, "#ffffff", 0.3)))
+      .child(rect(222, 20, 3, 160, aura + "aa")).child(rect(226, 30, 2, 140, aura + "33"))
+      .child(rect(31, 100, 188, 3, SHADE)).child(rect(31, 103, 188, 2, mixRgb(BODY, "#ffffff", 0.18)))
+      .children([0, 1, 2].map((i) => rect(46, 128 + i * 12, 44, 5, SHADE)))
+      .child(rect(36, 184, 6, 6, mixRgb(BODY, "#ffffff", 0.35))).child(rect(208, 184, 6, 6, mixRgb(BODY, "#ffffff", 0.35))))
+    .when(Boolean(sp.arch), (el) => el.children(ARCH.map(([x, y, w, h, c]) => rect(x, y, w, h, c)))
+      .children(shine(104, 44, 92, 88)).child(rect(197, 46, 3, 86, CYAN + "aa")).child(rect(64, 10, 110, 3, "#ffffff55")))
+    .when(Boolean(sp.round), (el) => el.children(PENGUIN.map(([x, y, w, h, c]) => rect(x, y, w, h, c)))
+      .child(shape(58, 34, 34, 14, solid("#ffffff2e"), 0.4)).child(rect(64, 52, 12, 6, "#ffffff1f"))
+      .children([[215, 92, 3, 40], [211, 70, 3, 22], [211, 132, 3, 22], [204, 52, 3, 18], [204, 154, 3, 18]].map(([x, y, w, h]) => rect(x, y, w, h, CYAN + "99"))))
     .when(Boolean(sp.bot), (el) => el
       .child(rect(25, 24, 200, 104, BODY)).child(rect(55, 2, 56, 30, BODY)).child(rect(122, 0, 64, 34, BODY)).child(rect(176, 12, 40, 24, BODY))
       .child(rect(25, 128, 200, 72, BODY)).child(rect(40, 30, 34, 10, "#8E9CFF"))
-      .child(rect(46, 36, 158, 78, sp.screen))
-      .child(rect(96, 142, 58, 40, sp.screen))
+      .child(shape(25, 24, 200, 176, grad(135, "#ffffff2e", "#0000004d")))
+      .child(rect(222, 28, 3, 168, CYAN + "aa"))
+      .child(shape(46, 36, 158, 78, grad(180, "#2a3577", sp.screen), 0.06, sp.screen)).children(shine(46, 36, 158, 78, "#ffffff0f"))
+      .child(shape(96, 142, 58, 40, grad(180, "#2a3577", sp.screen), 0.1, sp.screen))
       .child(rect(104, 150, 8, 8, sp.glyph)).child(rect(112, 158, 8, 8, sp.glyph)).child(rect(104, 166, 8, 8, sp.glyph)).child(rect(126, 164, 20, 6, sp.glyph)))
     .when(Boolean(sp.ears), (el) => el.child(rect(25, 0, 42, 38, SHADE)).child(rect(183, 0, 42, 38, SHADE)))
     .when(Boolean(sp.patch), (el) => el.child(rect(40, 32, 56, 60, sp.patch)).child(rect(146, 32, 56, 60, sp.patch)))
     .when(Boolean(sp.face), (el) => el.child(rect(64, 22, 112, 88, sp.face)).child(rect(14, 40, 26, 18, sp.face)).child(rect(200, 40, 26, 18, sp.face)))
     .when(Boolean(sp.wings), (el) => el.children(heraldHelmet(rect, motion, px, { cheer, typing, urging, fast })))
-    .when(Boolean(sp.copilot), (el) => el.children(copilotHead(sp).map(([x, y, w, h, c]) => rect(x, y, w, h, c))))
+    .when(Boolean(sp.copilot), (el) => el.children(copilotHead(sp).map(([x, y, w, h, c]) => rect(x, y, w, h, c)))
+      .children([...shine(48, 33, 62, 49, "#ffffff24"), ...shine(140, 33, 62, 49, "#ffffff24")])
+      .child(rect(56, 38, 10, 5, "#ffffff8c")).child(rect(148, 38, 10, 5, "#ffffff8c"))
+      .child(rect(220, 96, 3, 50, CYAN + "aa")).child(rect(232, 106, 3, 36, CYAN + "66")))
     // the visor: a dark band across the face with a thin frame and a sheen; the eyes glow inside it, a light sweeps it while typing
     .when(Boolean(sp.visor), (el) => el
-      .child(rect(36, 32, 178, 50, VISOR)).child(rect(36, 32, 178, 3, sp.glow + "66")).child(rect(36, 79, 178, 3, sp.glow + "33"))
-      .child(rect(36, 32, 4, 50, sp.glow + "44")).child(rect(210, 32, 4, 50, sp.glow + "44")).child(rect(46, 38, 40, 3, "#ffffff1a")))
+      .child(shape(32, 28, 186, 58, solid(sp.glow + "55"), 0.2, sp.glow + "55"))
+      .child(shape(35, 31, 180, 52, grad(180, "#132438", VISOR), 0.2, VISOR))
+      .child(rect(52, 31, 146, 2, sp.glow + "99")))
     .children(eyes2)
+    .when(Boolean(sp.visor), (el) => el.children(shine(40, 31, 170, 52, "#ffffff14")))
     .when(Boolean(sp.visor) && typing && !still, (el) => el.child(div().absolute().left(px(40)).top(px(35)).w(px(170)).h(px(44)).overflow_hidden()
       .child(motion(rect(0, 0, 12, 44, sp.glow + "33"), "left", { from: px(0), to: px(158), period: fast(1100), easing: "linear" }))))
     .when(Boolean(sp.antenna), (el) => {
       const [ax, ay] = sp.antenna, tip = rect(ax - 6, ay - 30, 16, 10, waving ? RED : cheer ? GREEN : sp.glow ?? CYAN);
-      return el.child(rect(ax, ay - 22, 5, 22, SHADE)).child(still ? tip : tip.loop("opacity", { from: 0.3, to: 1, period: waving ? 300 : 1400, easing: "ease-in-out" }));
+      const lamp = div().absolute().left(0).top(0).w(px(1)).h(px(1)).child(rect(ax - 12, ay - 36, 28, 22, (waving ? RED : cheer ? GREEN : sp.glow ?? CYAN) + "30")).child(tip);
+      return el.child(rect(ax, ay - 22, 5, 22, SHADE)).child(rect(ax - 3, ay - 4, 11, 4, METAL))
+        .child(still ? lamp : lamp.loop("opacity", { from: 0.3, to: 1, period: waving ? 300 : 1400, easing: "ease-in-out" }));
     })
     // an ID chip on a lanyard at the right side of the chest: a status light (the mood's colour) and a barcode
     .when(!sp.bot && !sp.arch && !sp.round && !sp.copilot, (el) => {
       const led = rect(170, 132, 10, 8, waving ? RED : cheer ? GREEN : typing ? CYAN : urging ? AMB : "#64748b");
-      return el.child(rect(181, 82, 6, 38, METAL)).child(rect(163, 120, 42, 56, METAL)).child(rect(163, 120, 42, 4, CYAN)).child(rect(163, 172, 42, 4, CYAN + "55"))
+      return el.child(rect(181, 82, 6, 38, METAL)).child(shape(163, 120, 42, 56, grad(180, "#263446", "#0b1118"), 0.12, METAL)).child(rect(167, 120, 34, 3, CYAN)).child(rect(167, 173, 34, 3, CYAN + "55"))
         .child(still || !(typing || waving) ? led : led.loop("opacity", { from: 0.3, to: 1, period: waving ? 300 : 700, easing: "linear" }))
         .children([[169, 3], [174, 2], [178, 4], [184, 2], [188, 3], [193, 2], [197, 3]].map(([x, w]) => rect(x, 152, w, 14, ICE + "aa")));
     })
@@ -428,11 +497,12 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
   // Four little legs.
   let legs = sp.round
     ? PENGUIN_FEET.map(([x, y, w, h, c], i) => (cheer ? motion(rect(ROOM + x, y, w, h, c), "top", { from: px(i % 2 ? y - 8 : y), to: px(i % 2 ? y : y - 8), period: 600, easing: "ease-in-out" }) : rect(ROOM + x, y, w, h, c)))
-    : (sp.legs ?? [45, 90, 145, 190]).map((x) => rect(ROOM + x, 200, sp.legW ?? 22, 40, SHADE)
-      .child(div().absolute().left(0).top(px(28)).w(px(sp.legW ?? 22)).h(px(12)).bg(METAL))
-      .child(div().absolute().left(0).top(px(28)).w(px(sp.legW ?? 22)).h(px(3)).bg(CYAN + "aa")));
+    : (sp.legs ?? [45, 90, 145, 190]).map((x) => limb(ROOM + x, 200, sp.legW ?? 22, 40)
+      .child(shape(-2, 26, (sp.legW ?? 22) + 4, 14, grad(180, "#5b6f8a", "#0b1118"), 0.2, METAL))
+      .child(rect(0, 26, sp.legW ?? 22, 3, CYAN + "cc")));
   if (cheer && !sp.round) legs = legs.map((l, i) => motion(l, "top", { from: px(i % 2 ? 194 : 200), to: px(i % 2 ? 200 : 194), period: 600, easing: "ease-in-out" }));
-  const whole = div().absolute().left(0).top(0).w(px(WIDTH)).h(px(HEIGHT)).children(legs).child(group);
+  const pool = shape(ROOM + 14, 222, 222, 18, grad(0, aura + "40", aura + "00"));
+  const whole = div().absolute().left(0).top(0).w(px(WIDTH)).h(px(HEIGHT)).when(fancy, (el) => el.child(pool)).children(legs).child(group);
 
   return div().relative().flex_none().w(px(WIDTH)).h(px(HEIGHT)).child(whole);
 }

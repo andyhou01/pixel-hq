@@ -16,8 +16,9 @@
 > wall (space data bars on two displays, a ring clock, a server rack and terminal, a coolant core, a throughput tower
 > that grows with work shipped) over a glowing perspective grid floor, and lit workstation consoles instead of wooden
 > desks and chairs. The agents stay pets (Claude's crab, Codex's robot, OpenCode's penguin, the Antigravity arch,
-> Hermes, Copilot) with a tech finish: a dark visor with glowing eyes, shading and panel seams, an antenna, an ID chip
-> whose light shows the mood, metal boots, a graphite laptop, and holograms for needs you, shipped and the wake-up alarm.
+> Hermes, Copilot) with a glossy tech finish: gradient bodies with cut corners and a neon rim light, a glass visor with
+> a reflection and glowing eyes, an antenna lamp and an ID chip that show the mood, chrome boots over a light pool, a
+> graphite laptop, and holograms with projector beams for needs you, shipped and the wake-up alarm.
 > Install it like `main`: copy `layouts/`, `themes/` and `mods/company-*` into `~/.config/herdr-app/`.
 
 <p align="center">
